@@ -18,15 +18,16 @@ import {
   LIMITER_THRESHOLD_LINEAR, MAX_SAFE_BASS_NOTE_GAIN, MAX_SAFE_BASS_CHORD_GAIN,
   MAX_SAFE_LIMITER_INPUT, mixGainForInstrument, previousBassNoteGain,
   bassChordGain, estimateLimiterInputPeak, registerGain,
-  CHORD_SYMBOL_TABLE, CHORD_SYMBOL_COUNT, CHORD_VOICE_GAIN, CHORD_ALPHABET_SIZE,
-  encodePayloadToChords, decodeChordsToPayload, chordAlphabetForVoice,
-  chordIndicesForSymbol, PAYLOAD_STEP_SEC, PAYLOAD_BITS_PER_SEC,
-  INSTRUMENT_ENVELOPES, chordMinGap, PEER_CHORD_ALPHABETS,
-  HARP_SAMPLE_DURATION_SEC, HARP_CHORD_DURATION_SEC, playbackRateFor,
+  MOTIF_SYMBOL_COUNT, MOTIF_NOTE_GAIN, MOTIF_ALPHABET_SIZE, MOTIF_NOTE_COUNT,
+  encodePayloadToMotifs, decodeMotifsToPayload, motifAlphabetForVoice,
+  motifIndicesForSymbol, symbolForMotifIndices, PAYLOAD_STEP_SEC, PAYLOAD_BITS_PER_SEC,
+  INSTRUMENT_ENVELOPES, PEER_MOTIF_ALPHABETS, STRIPED_LANE_ROLES,
+  HARP_SAMPLE_DURATION_SEC, HARP_MAX_NOTE_DURATION_SEC, HARP_SAMPLE_LIMIT_SEC, playbackRateFor,
   encodePayloadToStripedBeats, decodeStripedBeatsToPayload, planStripedBeat,
   STRIPED_LANE_COUNT, STRIPED_BEAT_QUEUE_CAP, STRIPED_THROUGHPUT_BPS,
   STRIPED_LANE_GAIN, STRIPED_PEER_GAIN, PAYLOAD_BITS_PER_BEAT, SYMPHONY_PANS,
-  STRIPED_LANES, noteGainRms, stripedVoiceGainScale, PAYLOAD_MAX_FRAME_BEATS
+  STRIPED_LANES, noteGainRms, stripedVoiceGainScale, PAYLOAD_MAX_FRAME_BEATS,
+  ORCHESTRA_BPM, BASS_BEAT_SEC, BASS_BPM, PICCOLO_RELATIVE_GAIN, planPayloadMotif
 } from '../peer-orchestra-audio.js';
 
 const ROOT=new URL('..', import.meta.url).pathname;
@@ -202,17 +203,17 @@ test('chain-id contrabass mix is twice as loud and stays inside limiter headroom
   assert.ok(Math.abs(maxChord-0.8856)<1e-9);
   assert.ok(loudestStep);
 
-  const payload=planPayloadChord({
+  const payload=planPayloadMotif({
     peer_id:1,msg_type:'headers',payload_hex:'ffaa',byte_len:2,direction:'recv',seq:1,ts:1
   }, assignPeerVoices([1])[0], 0);
-  assert.equal(payload.notes.length, 4);
+  assert.equal(payload.notes.length, 2);
   const mixed=estimateLimiterInputPeak({
     bassNotes:loudestStep.notes,
     peerNotes:payload.notes,
     masterVolume:DEFAULT_MASTER_VOLUME
   });
   assert.ok(mixed<1, `mixed peak ${mixed} must stay below hard clip`);
-  assert.ok(payload.notes.every(note=>Math.abs(note.gain/(0.17*registerGain(note.midi)*CHORD_VOICE_GAIN))<1e-9 || note.gain>0));
+  assert.ok(payload.notes.every(note=>note.gain>0));
 
   const codebook=JSON.parse(readFileSync(join(SAMPLE_DIR,'acoustic-codebook.json'),'utf8'));
   assert.equal(codebook.psychoacoustics.BASS_GAIN, 2);
@@ -272,14 +273,17 @@ test('manifest, codebook, and license files are present and consistent', ()=>{
   assert.equal(manifest.upstream, 'https://github.com/sgossner/VSCO-2-CE');
   assert.equal(manifest.instruments.length, 9);
   assert.equal(codebook.license, 'CC0-1.0');
-  assert.equal(codebook.version, 5);
+  assert.equal(codebook.version, 6);
   assert.equal(codebook.chain_beacon.midiRange[0], 45);
   assert.equal(codebook.chain_beacon.midiRange[1], 57);
   assert.equal(codebook.payload_stream.unit.includes('6-bit'), true);
+  assert.equal(codebook.payload_stream.unit.includes('2-note'), true);
   assert.equal(codebook.payload_stream.lanes, 8);
   assert.equal(codebook.payload_stream.bitsPerBeat, 48);
-  assert.equal(codebook.payload_stream.throughputBps, 240);
+  assert.equal(codebook.payload_stream.throughputBps, 80);
   assert.equal(codebook.payload_stream.codec.tableLength, 64);
+  assert.equal(codebook.payload_stream.stepSec, 0.6);
+  assert.equal(codebook.payload_stream.bpm, 100);
   assert.equal(manifest.instruments.find(inst=>inst.id==='trumpet').rootMidi, 74);
   assert.equal(manifest.instruments.find(inst=>inst.id==='piccolo').rootMidi, 91);
   assert.equal(INSTRUMENTS.trumpet.rootMidi, 74);
@@ -340,7 +344,9 @@ test('public pages expose a listening key, peer badges, and chain beacon readout
   assert.match(liveHtml, /Waiting for sync frames/);
   assert.match(liveHtml, /id="payload-readout"/);
   assert.match(liveHtml, /8-lane|8-Lane|8 orchestra lanes/);
-  assert.match(liveHtml, /240 bits\/sec/);
+  assert.match(liveHtml, /80 bits\/sec/);
+  assert.match(liveHtml, /600 ms/);
+  assert.match(liveHtml, /2-note/);
   assert.match(liveHtml, /Chain-ID/);
   const audio=readFileSync(join(ROOT,'peer-audio.js'),'utf8');
   assert.match(audio, /DynamicsCompressor/);
@@ -412,11 +418,11 @@ test('each peer instrument has a strictly ascending unique 8-note D Dorian alpha
     piccolo:[81,83,84,86,88,89,91,93]
   };
   for(const voice of assignPeerVoices([1,2,3,4,5,6,7,8])){
-    const alphabet=chordAlphabetForVoice(voice);
+    const alphabet=motifAlphabetForVoice(voice);
     const inst=INSTRUMENTS[voice.instrument];
-    assert.equal(alphabet.length, CHORD_ALPHABET_SIZE);
+    assert.equal(alphabet.length, MOTIF_ALPHABET_SIZE);
     assert.deepEqual(alphabet.map(item=>item.midi), expected[voice.instrument]);
-    assert.deepEqual(PEER_CHORD_ALPHABETS[voice.instrument], expected[voice.instrument]);
+    assert.deepEqual(PEER_MOTIF_ALPHABETS[voice.instrument], expected[voice.instrument]);
     assert.equal(new Set(alphabet.map(item=>item.midi)).size, 8);
     assert.ok(alphabet[0].midi>=PEER_MIN_MIDI);
     assert.ok(alphabet[0].midi-BASS_MAX_MIDI>=5);
@@ -430,40 +436,51 @@ test('each peer instrument has a strictly ascending unique 8-note D Dorian alpha
   }
 });
 
-test('all 64 6-bit symbols round-trip as unique 4-voice chords on every peer instrument', ()=>{
-  assert.equal(CHORD_SYMBOL_TABLE.length, CHORD_SYMBOL_COUNT);
-  assert.equal(new Set(CHORD_SYMBOL_TABLE.map(item=>item.join(','))).size, 64);
+test('all 64 6-bit symbols round-trip as unique ordered 2-note motifs on every peer instrument', ()=>{
+  assert.equal(MOTIF_SYMBOL_COUNT, 64);
+  const pairs=new Set();
+  for(let symbol=0;symbol<64;symbol++){
+    const indices=motifIndicesForSymbol(symbol);
+    assert.deepEqual(indices, [(symbol>>3)&0x07, symbol&0x07]);
+    assert.equal(symbolForMotifIndices(indices), symbol);
+    pairs.add(indices.join(','));
+  }
+  assert.equal(pairs.size, 64);
   for(const voice of assignPeerVoices([1,2,3,4,5,6,7,8])){
     const inst=INSTRUMENTS[voice.instrument];
+    const alphabet=motifAlphabetForVoice(voice);
     for(let symbol=0;symbol<64;symbol++){
       const hex=symbolBitsToHex(symbol);
-      const chords=encodePayloadToChords(hex, voice);
-      assert.equal(chords[0].value, symbol);
-      assert.equal(chords[0].indices.length, 4);
-      assert.equal(new Set(chords[0].midis).size, 4);
-      assert.deepEqual(chords[0].indices, chordIndicesForSymbol(symbol));
-      assert.ok(chords[0].indices[0]<chords[0].indices[1] && chords[0].indices[1]<chords[0].indices[2] && chords[0].indices[2]<chords[0].indices[3]);
-      for(const midi of chords[0].midis){
+      const motifs=encodePayloadToMotifs(hex, voice);
+      assert.equal(motifs[0].value, symbol);
+      assert.equal(motifs[0].indices.length, 2);
+      assert.deepEqual(motifs[0].indices, motifIndicesForSymbol(symbol));
+      assert.equal(motifs[0].noteAIndex, (symbol>>3)&0x07);
+      assert.equal(motifs[0].noteBIndex, symbol&0x07);
+      assert.equal(motifs[0].midis[0], alphabet[motifs[0].noteAIndex].midi);
+      assert.equal(motifs[0].midis[1], alphabet[motifs[0].noteBIndex].midi);
+      for(const midi of motifs[0].midis){
         assert.ok(midi>=PEER_MIN_MIDI, `${voice.instrument} midi ${midi}`);
+        assert.ok(midi<=PEER_MAX_MIDI, `${voice.instrument} midi ${midi}`);
         assert.ok(Math.abs(midi-inst.rootMidi)<=inst.pitchShiftSemitones, `${voice.instrument} midi ${midi} root ${inst.rootMidi}`);
         assert.ok(Math.abs(midi-inst.rootMidi)<=12);
       }
-      assert.equal(decodeChordsToPayload(chords, voice, hex.length), hex);
+      assert.equal(decodeMotifsToPayload(motifs, voice, hex.length), hex);
     }
   }
 });
 
-test('sync-frames chord encoding round-trips payload_hex on each peer voice', ()=>{
+test('sync-frames motif encoding round-trips payload_hex on each peer voice', ()=>{
   const hex='00000020a1b2c3d4';
   for(const voice of assignPeerVoices([1,2,3,4,5,6,7,8])){
     const alphabet=payloadAlphabetForVoice(voice);
     assert.equal(alphabet.length, 8);
-    const encoded=encodePayloadToChords(hex, voice);
+    const encoded=encodePayloadToMotifs(hex, voice);
     assert.equal(encoded.length, Math.ceil((hex.length*4)/6));
-    assert.equal(decodeChordsToPayload(encoded, voice, hex.length), hex);
-    assert.equal(decodePayloadNotes(encoded.flatMap(chord=>chord.midis.map(midi=>({midi}))), voice, hex.length), hex);
+    assert.equal(decodeMotifsToPayload(encoded, voice, hex.length), hex);
+    assert.equal(decodePayloadNotes(encoded.flatMap(motif=>motif.midis.map(midi=>({midi}))), voice, hex.length), hex);
     const legacy=encodePayloadHex(hex, voice);
-    assert.equal(decodeChordsToPayload(legacy, voice, hex.length), hex);
+    assert.equal(decodeMotifsToPayload(legacy, voice, hex.length), hex);
   }
 });
 
@@ -503,9 +520,9 @@ test('sync-frames URL derivation, validation, and idle payload silence', ()=>{
   enqueuePayloadFrame(queue, snapshot.frames[0], voice);
   const played=dequeuePayloadNotes(queue);
   assert.equal(played.silent, false);
-  assert.equal(played.notes.length, 24);
+  assert.equal(played.notes.length, 12);
   assert.deepEqual(played.active.activeLanes, [0,1,2,3,4,5]);
-  assert.match(formatPayloadReadout(played.active), /8-Lane Orchestra · Peer #1 · headers · 4 B · 00000020 · beat 1\/1 · 240 bps/);
+  assert.match(formatPayloadReadout(played.active), /8-Lane Orchestra · Peer #1 · headers · 4 B · 00000020 · beat 1\/1 · 80 bps/);
 });
 
 function drainQueuedPayload(queue){
@@ -525,9 +542,12 @@ function drainQueuedPayload(queue){
 test('payload queue keeps intact 80-byte headers and 256-byte tx frames for round-trip decode', ()=>{
   assert.equal(PAYLOAD_QUEUE_CAP>=2048, true);
   assert.equal(STRIPED_BEAT_QUEUE_CAP>=256, true);
-  assert.equal(PAYLOAD_STEP_SEC, 0.2);
-  assert.equal(PAYLOAD_BITS_PER_SEC, 30);
-  assert.equal(STRIPED_THROUGHPUT_BPS, 240);
+  assert.equal(PAYLOAD_STEP_SEC, 0.6);
+  assert.equal(PAYLOAD_STEP_SEC, BASS_BEAT_SEC);
+  assert.equal(ORCHESTRA_BPM, 100);
+  assert.equal(BASS_BPM, 100);
+  assert.equal(PAYLOAD_BITS_PER_SEC, 10);
+  assert.equal(STRIPED_THROUGHPUT_BPS, 80);
   const headersHex=('00000020'+'a1b2c3d4'.repeat(19)).slice(0,160);
   const txHex=('f00dcafe'+'0123456789abcdef'.repeat(32)).slice(0,512);
   assert.equal(headersHex.length, 160);
@@ -583,25 +603,25 @@ test('payload queue overflow drops oldest whole frames and never truncates a val
   assert.equal(lone.beats[0].beatIndex, 0);
 });
 
-test('4-voice chord gain plus doubled chain-id bass stays under the master limiter', ()=>{
-  assert.equal(CHORD_VOICE_GAIN, 0.5);
+test('2-note motif gain plus doubled chain-id bass stays under the master limiter', ()=>{
+  assert.equal(MOTIF_NOTE_GAIN, 1);
   const voices=assignPeerVoices([1,2,3,4,5,6,7,8]);
   let maxMixed=0;
   for(const voice of voices){
-    const chord=planPayloadChord({
+    const motif=planPayloadMotif({
       peer_id:voice.peerId,msg_type:'headers',payload_hex:'ffeedd',byte_len:3,direction:'recv',seq:1,ts:1
     }, voice, 0);
-    assert.equal(chord.notes.length, 4);
-    const maxDuration=voice.instrument==='harp'?0.50:0.56;
-    const minDuration=voice.instrument==='harp'?0.46:0.50;
-    assert.ok(chord.notes.every(note=>note.duration>=minDuration && note.duration<=maxDuration));
+    assert.equal(motif.notes.length, 2);
+    const role=STRIPED_LANE_ROLES.find(item=>item.instrument===voice.instrument);
+    assert.equal(motif.notes[0].duration, role.noteA.durationSec);
+    assert.equal(motif.notes[1].duration, role.noteB.durationSec);
     const envelope=INSTRUMENT_ENVELOPES[voice.instrument];
-    assert.ok(chord.notes.every(note=>note.attack===envelope.attack && note.release===envelope.release));
+    assert.ok(motif.notes.every(note=>note.attack===envelope.attack && note.release===envelope.release));
     for(let step=0;step<11;step++){
       const bass=planChainBeaconStep(ELEKTRON_MAGIC, step);
       const mixed=estimateLimiterInputPeak({
         bassNotes:bass.notes,
-        peerNotes:chord.notes,
+        peerNotes:motif.notes,
         masterVolume:DEFAULT_MASTER_VOLUME
       });
       maxMixed=Math.max(maxMixed, mixed);
@@ -611,23 +631,24 @@ test('4-voice chord gain plus doubled chain-id bass stays under the master limit
   assert.ok(maxMixed<1);
 });
 
-test('harp chord duration never exceeds the pitched sample length', ()=>{
+test('harp motif duration never exceeds the pitched sample length', ()=>{
   const harp=assignPeerVoices([1,2,3])[2];
   assert.equal(harp.instrument, 'harp');
-  const maxRate=Math.max(...chordAlphabetForVoice(harp).map(pitch=>playbackRateFor(pitch.midi, 'harp')));
+  const maxRate=Math.max(...motifAlphabetForVoice(harp).map(pitch=>playbackRateFor(pitch.midi, 'harp')));
   assert.ok(Math.abs(maxRate-2)<1e-12);
   const playable=HARP_SAMPLE_DURATION_SEC/maxRate;
   assert.ok(playable>0.54);
-  const chord=planPayloadChord({
+  const motif=planPayloadMotif({
     peer_id:3,msg_type:'headers',payload_hex:'ffeedd',byte_len:3,direction:'recv',seq:1,ts:1
   }, harp, 0);
-  assert.ok(chord.notes.every(note=>note.duration<=HARP_CHORD_DURATION_SEC+0.02));
-  assert.ok(chord.notes.every(note=>note.duration<=playable));
+  assert.ok(motif.notes.every(note=>note.duration<=HARP_MAX_NOTE_DURATION_SEC));
+  assert.ok(motif.notes.every(note=>note.duration<=playable));
+  assert.ok(motif.notes.every(note=>note.duration<HARP_SAMPLE_LIMIT_SEC));
   assert.ok(INSTRUMENT_ENVELOPES.harp.duration<=playable);
   assert.equal(INSTRUMENT_ENVELOPES.harp.loop, false);
 });
 
-test('peer payload chords stay silent on an empty queue and keep zero fillers', ()=>{
+test('peer payload motifs stay silent on an empty queue and keep zero fillers', ()=>{
   const queue=createPayloadQueue();
   const idle=dequeuePayloadNotes(queue);
   assert.equal(idle.silent, true);
@@ -657,8 +678,8 @@ function payloadHexOfBytes(byteLen, seed='a1b2c3d4'){
 test('8-lane striping round-trips 1-byte, headers, inv, block, and tx frames', ()=>{
   assert.equal(STRIPED_LANE_COUNT, 8);
   assert.equal(PAYLOAD_BITS_PER_BEAT, 48);
-  assert.equal(STRIPED_THROUGHPUT_BPS, 240);
-  assert.deepEqual(STRIPED_LANES.map(lane=>lane.instrument), ['viola','violin','harp','trumpet','oboe','clarinet','flute','piccolo']);
+  assert.equal(STRIPED_THROUGHPUT_BPS, 80);
+  assert.deepEqual(STRIPED_LANES.map(lane=>lane.instrument), ['viola','violin','harp','clarinet','oboe','flute','trumpet','piccolo']);
   const cases=[
     {name:'1-byte', hex:payloadHexOfBytes(1,'aa'), beats:1, finalLanes:[0,1]},
     {name:'headers', hex:('00000020'+'a1b2c3d4'.repeat(19)).slice(0,160), beats:14, finalLanes:[0,1,2]},
@@ -678,7 +699,7 @@ test('8-lane striping round-trips 1-byte, headers, inv, block, and tx frames', (
       assert.equal(new Set(beat.map(entry=>entry.lane)).size, beat.length);
       for(const entry of beat){
         assert.equal(entry.voice, STRIPED_LANES[entry.lane].instrument);
-        assert.equal(entry.midiNotes.length, 4);
+        assert.equal(entry.midiNotes.length, 2);
         assert.equal(typeof entry.symbol, 'number');
       }
     }
@@ -793,11 +814,12 @@ test('every striped lane pitch stays inside the instrument octave and harp durat
         assert.ok(note.duration<=0.50);
         assert.ok(note.duration<0.548);
       }else{
-        assert.ok(note.duration>=0.46 && note.duration<=0.56);
+        const role=STRIPED_LANE_ROLES.find(item=>item.instrument===note.instrument);
+        assert.ok(note.duration===role.noteA.durationSec || note.duration===role.noteB.durationSec);
       }
     }
   }
-  const harpRate=Math.max(...chordAlphabetForVoice(stripedLaneVoiceForTest('harp')).map(pitch=>playbackRateFor(pitch.midi,'harp')));
+  const harpRate=Math.max(...motifAlphabetForVoice(stripedLaneVoiceForTest('harp')).map(pitch=>playbackRateFor(pitch.midi,'harp')));
   assert.ok(HARP_SAMPLE_DURATION_SEC/harpRate>0.548);
 });
 
@@ -810,7 +832,9 @@ test('8-lane ensemble plus 2x Chain-ID bass stays balanced without clipping or d
   assert.equal(BASS_GAIN, 2);
   assert.ok(Math.abs(STRIPED_LANE_GAIN-1/Math.sqrt(8))<1e-12);
   assert.ok(STRIPED_PEER_GAIN<STRIPED_LANE_GAIN);
-  assert.ok(Math.abs(stripedVoiceGainScale()-CHORD_VOICE_GAIN*STRIPED_PEER_GAIN)<1e-12);
+  assert.ok(Math.abs(stripedVoiceGainScale('viola')-MOTIF_NOTE_GAIN*STRIPED_PEER_GAIN)<1e-12);
+  assert.ok(Math.abs(stripedVoiceGainScale('piccolo')-MOTIF_NOTE_GAIN*STRIPED_PEER_GAIN*PICCOLO_RELATIVE_GAIN)<1e-12);
+  assert.ok(stripedVoiceGainScale('piccolo')<stripedVoiceGainScale('viola'));
   assert.deepEqual(SYMPHONY_PANS, {
     viola:-0.65, violin:-0.45, harp:-0.25, oboe:-0.10, clarinet:0.10, flute:0.25, trumpet:0.45, piccolo:0.65, contrabass:0
   });
@@ -818,7 +842,7 @@ test('8-lane ensemble plus 2x Chain-ID bass stays balanced without clipping or d
   const beats=encodePayloadToStripedBeats(hex);
   const frame={seq:1,peer_id:1,direction:'recv',msg_type:'headers',payload_hex:hex,byte_len:80,ts:1};
   const plan=planStripedBeat(frame, beats[0], 0);
-  assert.equal(plan.notes.length, 32);
+  assert.equal(plan.notes.length, 16);
   assert.equal(plan.activeLanes.length, 8);
   const ensemblePeak=bassChordGain(plan.notes);
   const ensembleRms=noteGainRms(plan.notes);
@@ -839,8 +863,49 @@ test('8-lane ensemble plus 2x Chain-ID bass stays balanced without clipping or d
   assert.ok(noteGainRms(loudest.notes)>ensembleRms, 'Chain-ID bass RMS should stay clearly audible under the 8-lane ensemble');
   assert.ok(ensemblePeak>0.2, 'ensemble should remain audible');
   const codebook=JSON.parse(readFileSync(join(SAMPLE_DIR,'acoustic-codebook.json'),'utf8'));
-  assert.equal(codebook.version, 5);
+  assert.equal(codebook.version, 6);
   assert.deepEqual(codebook, codebookDocument());
+});
+
+test('codebook v6 lane onsets are distinct and the 100 BPM beat matches the Chain-ID contrabass', ()=>{
+  assert.equal(PAYLOAD_STEP_SEC, 0.6);
+  assert.equal(PAYLOAD_STEP_SEC, BASS_BEAT_SEC);
+  assert.equal(ORCHESTRA_BPM, BASS_BPM);
+  const onsets=STRIPED_LANE_ROLES.map(role=>role.onsetSec);
+  assert.equal(new Set(onsets).size, 8);
+  assert.deepEqual(onsets, [0, 0.075, 0.150, 0.180, 0.260, 0.340, 0.300, 0.420]);
+  const hex=('00000020'+'ffeeddccbbaa9988'.repeat(10)).slice(0,160);
+  const beats=encodePayloadToStripedBeats(hex);
+  const frame={seq:1,peer_id:1,direction:'recv',msg_type:'headers',payload_hex:hex,byte_len:80,ts:1};
+  const plan=planStripedBeat(frame, beats[0], 0);
+  const laneOnsets=STRIPED_LANES.map(lane=>{
+    const notes=plan.notes.filter(note=>note.lane===lane.lane);
+    assert.equal(notes.length, MOTIF_NOTE_COUNT);
+    return Math.min(...notes.map(note=>note.delay));
+  });
+  assert.equal(new Set(laneOnsets).size, 8);
+  assert.deepEqual(laneOnsets, onsets);
+  for(const note of plan.notes){
+    if(note.instrument==='harp')assert.ok(note.duration<=0.50);
+  }
+  const headersBeats=Math.ceil((80*8)/48);
+  const txBeats=Math.ceil((256*8)/48);
+  assert.equal(headersBeats, 14);
+  assert.equal(txBeats, 43);
+  assert.equal(Number((headersBeats*PAYLOAD_STEP_SEC).toFixed(1)), 8.4);
+  assert.equal(Number((txBeats*PAYLOAD_STEP_SEC).toFixed(1)), 25.8);
+});
+
+test('partial final beat leaves unused lanes silent', ()=>{
+  const headersHex=('00000020'+'a1b2c3d4'.repeat(19)).slice(0,160);
+  const beats=encodePayloadToStripedBeats(headersHex);
+  assert.deepEqual(beats.at(-1).map(entry=>entry.lane), [0,1,2]);
+  const frame={seq:1,peer_id:1,direction:'recv',msg_type:'headers',payload_hex:headersHex,byte_len:80,ts:1};
+  const plan=planStripedBeat(frame, beats.at(-1), beats.length-1);
+  assert.deepEqual(plan.activeLanes, [0,1,2]);
+  assert.equal(plan.notes.every(note=>note.lane<=2), true);
+  assert.equal(plan.notes.some(note=>note.lane>=3), false);
+  assert.equal(plan.notes.length, 6);
 });
 
 test('striped peer lanes stay silent on idle, empty queue, mute-equivalent halt, and zero peers', ()=>{

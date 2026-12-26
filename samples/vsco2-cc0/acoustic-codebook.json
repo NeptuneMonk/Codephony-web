@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "license": "CC0-1.0",
   "sampleLibrary": "Versilian Studios VSCO 2 Community Edition",
   "upstream": "https://github.com/sgossner/VSCO-2-CE",
@@ -1186,17 +1186,28 @@
   },
   "payload_stream": {
     "source": "GET /sync-frames?after=<seq> sibling of a /peers feed URL",
-    "unit": "6-bit symbol, one 4-voice D Dorian chord from an 8-note instrument alphabet, striped across 8 orchestra lanes",
+    "unit": "6-bit symbol, one ordered 2-note D Dorian melodic motif from an 8-note instrument alphabet, striped across 8 orchestra lanes",
     "alphabet": "8-note one-octave D Dorian pitch alphabet per peer instrument, kept inside +/-12 semitones of the sample root and at or above MIDI 62",
     "lanes": 8,
     "bitsPerBeat": 48,
-    "throughputBps": 240,
-    "bytesPerSec": 30,
+    "throughputBps": 80,
+    "bytesPerSec": 10,
+    "bpm": 100,
     "laneMap": [
       {
         "lane": 0,
         "instrument": "viola",
         "pan": -0.65,
+        "role": "bowed string swell",
+        "onsetSec": 0,
+        "noteA": {
+          "delaySec": 0,
+          "durationSec": 0.28
+        },
+        "noteB": {
+          "delaySec": 0.28,
+          "durationSec": 0.3
+        },
         "alphabet": [
           62,
           64,
@@ -1212,6 +1223,16 @@
         "lane": 1,
         "instrument": "violin",
         "pan": -0.45,
+        "role": "lyrical upper string",
+        "onsetSec": 0.075,
+        "noteA": {
+          "delaySec": 0.075,
+          "durationSec": 0.25
+        },
+        "noteB": {
+          "delaySec": 0.325,
+          "durationSec": 0.26
+        },
         "alphabet": [
           62,
           64,
@@ -1227,6 +1248,16 @@
         "lane": 2,
         "instrument": "harp",
         "pan": -0.25,
+        "role": "rippling plucked arpeggio",
+        "onsetSec": 0.15,
+        "noteA": {
+          "delaySec": 0.15,
+          "durationSec": 0.22
+        },
+        "noteB": {
+          "delaySec": 0.27,
+          "durationSec": 0.24
+        },
         "alphabet": [
           62,
           64,
@@ -1240,8 +1271,18 @@
       },
       {
         "lane": 3,
-        "instrument": "trumpet",
-        "pan": 0.45,
+        "instrument": "clarinet",
+        "pan": 0.1,
+        "role": "warm woodwind call",
+        "onsetSec": 0.18,
+        "noteA": {
+          "delaySec": 0.18,
+          "durationSec": 0.18
+        },
+        "noteB": {
+          "delaySec": 0.36,
+          "durationSec": 0.2
+        },
         "alphabet": [
           69,
           71,
@@ -1257,6 +1298,16 @@
         "lane": 4,
         "instrument": "oboe",
         "pan": -0.1,
+        "role": "expressive mid-woodwind answer",
+        "onsetSec": 0.26,
+        "noteA": {
+          "delaySec": 0.26,
+          "durationSec": 0.16
+        },
+        "noteB": {
+          "delaySec": 0.42,
+          "durationSec": 0.18
+        },
         "alphabet": [
           69,
           71,
@@ -1270,23 +1321,18 @@
       },
       {
         "lane": 5,
-        "instrument": "clarinet",
-        "pan": 0.1,
-        "alphabet": [
-          69,
-          71,
-          72,
-          74,
-          76,
-          77,
-          79,
-          81
-        ]
-      },
-      {
-        "lane": 6,
         "instrument": "flute",
         "pan": 0.25,
+        "role": "airy upper woodwind",
+        "onsetSec": 0.34,
+        "noteA": {
+          "delaySec": 0.34,
+          "durationSec": 0.14
+        },
+        "noteB": {
+          "delaySec": 0.48,
+          "durationSec": 0.16
+        },
         "alphabet": [
           74,
           76,
@@ -1299,9 +1345,44 @@
         ]
       },
       {
+        "lane": 6,
+        "instrument": "trumpet",
+        "pan": 0.45,
+        "role": "crisp backbeat brass",
+        "onsetSec": 0.3,
+        "noteA": {
+          "delaySec": 0.3,
+          "durationSec": 0.13
+        },
+        "noteB": {
+          "delaySec": 0.43,
+          "durationSec": 0.15
+        },
+        "alphabet": [
+          69,
+          71,
+          72,
+          74,
+          76,
+          77,
+          79,
+          81
+        ]
+      },
+      {
         "lane": 7,
         "instrument": "piccolo",
         "pan": 0.65,
+        "role": "light sparkling motif",
+        "onsetSec": 0.42,
+        "noteA": {
+          "delaySec": 0.42,
+          "durationSec": 0.09
+        },
+        "noteB": {
+          "delaySec": 0.51,
+          "durationSec": 0.11
+        },
         "alphabet": [
           81,
           83,
@@ -1325,408 +1406,279 @@
       "piccolo": 0.65,
       "contrabass": 0
     },
-    "partialBeatRule": "When a frame ends with fewer than 8 symbols, only lanes 0..(remainder-1) play. Remaining lanes stay strictly silent with zero padding chords.",
+    "partialBeatRule": "When a frame ends with fewer than 8 symbols, only lanes 0..(remainder-1) play. Remaining lanes stay strictly silent with zero padding motifs.",
     "codec": {
-      "bitsPerChord": 6,
+      "bitsPerMotif": 6,
       "symbolRange": [
         0,
         63
       ],
-      "packing": "payload_hex nibbles become a bitstream, 4 bits per nibble, most-significant bit first. Each chord consumes the next 6 bits as an integer 0..63.",
+      "packing": "payload_hex nibbles become a bitstream, 4 bits per nibble, most-significant bit first. Each motif consumes the next 6 bits as an integer 0..63.",
       "leftoverRule": "If the bitstream length is not a multiple of 6, pad the final symbol trailing bits with 0 and slice decoded hex back to the exact nibbleCount / byteLen.",
-      "mapping": "Deterministic consonant table of 64 unique 4-index subsets of 0..7. Rank all C(8,4)=70 combinations by fewer adjacent 1-step pairs, then larger minimum adjacent spacing, then wider span, then lexicographic index order. Keep the first 64. Decode looks up the sorted 4-index chord in that table.",
-      "stripe": "lane = symbolIndex % 8, beatIndex = floor(symbolIndex / 8). Each 200 ms orchestral beat plays every active lane at once.",
+      "mapping": "Each 6-bit symbol 0..63 maps to an ordered pair of scale degrees (noteA, noteB): noteAIndex = (symbol >> 3) & 0x07, noteBIndex = symbol & 0x07. noteA plays before noteB, so all 64 pairs are uniquely decodable, including repeated articulations when noteA === noteB.",
+      "stripe": "lane = symbolIndex % 8, beatIndex = floor(symbolIndex / 8). Each 600 ms / 100 BPM orchestral beat staggers the 8 lanes so every section has a distinct onset.",
       "encode": "encodePayloadToStripedBeats(payloadHex)",
       "decode": "decodeStripedBeatsToPayload(beats, expectedNibbles)",
-      "laneEncode": "encodePayloadToChords(payloadHex, voice)",
-      "laneDecode": "decodeChordsToPayload(chords, voice, expectedNibbles)",
+      "laneEncode": "encodePayloadToMotifs(payloadHex, voice)",
+      "laneDecode": "decodeMotifsToPayload(motifs, voice, expectedNibbles)",
       "bijective": true,
       "lossless": true,
       "tableLength": 64,
-      "openVoicingCount": 5,
-      "chordSymbolTable": [
+      "motifPairs": [
         [
           0,
-          2,
-          4,
-          7
+          0
         ],
         [
           0,
-          2,
-          5,
-          7
+          1
         ],
         [
           0,
-          3,
-          5,
-          7
+          2
         ],
         [
           0,
-          2,
-          4,
-          6
-        ],
-        [
-          1,
-          3,
-          5,
-          7
+          3
         ],
         [
           0,
-          1,
-          3,
-          7
-        ],
-        [
-          0,
-          1,
-          4,
-          7
-        ],
-        [
-          0,
-          1,
-          5,
-          7
-        ],
-        [
-          0,
-          2,
-          3,
-          7
-        ],
-        [
-          0,
-          2,
-          6,
-          7
-        ],
-        [
-          0,
-          3,
-          4,
-          7
-        ],
-        [
-          0,
-          3,
-          6,
-          7
-        ],
-        [
-          0,
-          4,
-          5,
-          7
-        ],
-        [
-          0,
-          4,
-          6,
-          7
-        ],
-        [
-          0,
-          1,
-          3,
-          6
-        ],
-        [
-          0,
-          1,
-          4,
-          6
-        ],
-        [
-          0,
-          2,
-          3,
-          6
-        ],
-        [
-          0,
-          2,
-          5,
-          6
-        ],
-        [
-          0,
-          3,
-          4,
-          6
-        ],
-        [
-          0,
-          3,
-          5,
-          6
-        ],
-        [
-          1,
-          2,
-          4,
-          7
-        ],
-        [
-          1,
-          2,
-          5,
-          7
-        ],
-        [
-          1,
-          3,
-          4,
-          7
-        ],
-        [
-          1,
-          3,
-          6,
-          7
-        ],
-        [
-          1,
-          4,
-          5,
-          7
-        ],
-        [
-          1,
-          4,
-          6,
-          7
-        ],
-        [
-          0,
-          1,
-          3,
-          5
-        ],
-        [
-          0,
-          2,
-          3,
-          5
-        ],
-        [
-          0,
-          2,
-          4,
-          5
-        ],
-        [
-          1,
-          2,
-          4,
-          6
-        ],
-        [
-          1,
-          3,
-          4,
-          6
-        ],
-        [
-          1,
-          3,
-          5,
-          6
-        ],
-        [
-          2,
-          3,
-          5,
-          7
-        ],
-        [
-          2,
-          4,
-          5,
-          7
-        ],
-        [
-          2,
-          4,
-          6,
-          7
-        ],
-        [
-          0,
-          1,
-          2,
-          7
-        ],
-        [
-          0,
-          1,
-          6,
-          7
-        ],
-        [
-          0,
-          5,
-          6,
-          7
-        ],
-        [
-          0,
-          1,
-          2,
-          6
-        ],
-        [
-          0,
-          1,
-          5,
-          6
-        ],
-        [
-          0,
-          4,
-          5,
-          6
-        ],
-        [
-          1,
-          2,
-          3,
-          7
-        ],
-        [
-          1,
-          2,
-          6,
-          7
-        ],
-        [
-          1,
-          5,
-          6,
-          7
-        ],
-        [
-          0,
-          1,
-          2,
-          5
-        ],
-        [
-          0,
-          1,
-          4,
-          5
-        ],
-        [
-          0,
-          3,
-          4,
-          5
-        ],
-        [
-          1,
-          2,
-          3,
-          6
-        ],
-        [
-          1,
-          2,
-          5,
-          6
-        ],
-        [
-          1,
-          4,
-          5,
-          6
-        ],
-        [
-          2,
-          3,
-          4,
-          7
-        ],
-        [
-          2,
-          3,
-          6,
-          7
-        ],
-        [
-          2,
-          5,
-          6,
-          7
-        ],
-        [
-          0,
-          1,
-          2,
           4
         ],
         [
           0,
-          1,
-          3,
-          4
+          5
         ],
         [
           0,
-          2,
-          3,
+          6
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
           4
         ],
         [
           1,
-          2,
-          3,
           5
         ],
         [
           1,
-          2,
-          4,
-          5
+          6
         ],
         [
           1,
-          3,
-          4,
+          7
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
           5
         ],
         [
           2,
-          3,
-          4,
           6
         ],
         [
           2,
-          3,
-          5,
-          6
-        ],
-        [
-          2,
-          4,
-          5,
-          6
-        ],
-        [
-          3,
-          4,
-          5,
           7
         ],
         [
           3,
+          0
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          3,
+          7
+        ],
+        [
           4,
+          0
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          4
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          5,
+          7
+        ],
+        [
           6,
+          0
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          7,
+          0
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          7,
+          6
+        ],
+        [
+          7,
           7
         ]
       ],
@@ -1819,102 +1771,211 @@
       "block",
       "tx"
     ],
-    "pace": "200 ms per 8-lane orchestral beat, 48 bits/beat, 240 bits/sec",
-    "stepSec": 0.2,
-    "bitsPerSec": 240,
-    "chordDurationSec": 0.52,
-    "frameStartDurationSec": 0.56,
-    "harpChordDurationSec": 0.48,
-    "harpFrameStartDurationSec": 0.5,
-    "voiceGain": 0.5,
+    "pace": "600 ms per 8-lane orchestral beat at 100 BPM, 48 bits/beat, 80 bits/sec",
+    "stepSec": 0.6,
+    "bitsPerSec": 80,
+    "harpMaxNoteDurationSec": 0.5,
+    "voiceGain": 1,
     "laneGain": 0.35355339059327373,
-    "limiterGain": 0.37,
-    "stripedPeerGain": 0.13081475451951127,
-    "staggerSec": [
-      0,
-      0.01,
-      0.02,
-      0.03
-    ],
-    "harpStaggerSec": [
-      0,
-      0.015,
-      0.03,
-      0.045
+    "limiterGain": 0.4,
+    "stripedPeerGain": 0.1414213562373095,
+    "piccoloRelativeGain": 0.74,
+    "laneRoles": [
+      {
+        "lane": 0,
+        "instrument": "viola",
+        "role": "bowed string swell",
+        "onsetSec": 0,
+        "noteA": {
+          "delaySec": 0,
+          "durationSec": 0.28
+        },
+        "noteB": {
+          "delaySec": 0.28,
+          "durationSec": 0.3
+        }
+      },
+      {
+        "lane": 1,
+        "instrument": "violin",
+        "role": "lyrical upper string",
+        "onsetSec": 0.075,
+        "noteA": {
+          "delaySec": 0.075,
+          "durationSec": 0.25
+        },
+        "noteB": {
+          "delaySec": 0.325,
+          "durationSec": 0.26
+        }
+      },
+      {
+        "lane": 2,
+        "instrument": "harp",
+        "role": "rippling plucked arpeggio",
+        "onsetSec": 0.15,
+        "noteA": {
+          "delaySec": 0.15,
+          "durationSec": 0.22
+        },
+        "noteB": {
+          "delaySec": 0.27,
+          "durationSec": 0.24
+        }
+      },
+      {
+        "lane": 3,
+        "instrument": "clarinet",
+        "role": "warm woodwind call",
+        "onsetSec": 0.18,
+        "noteA": {
+          "delaySec": 0.18,
+          "durationSec": 0.18
+        },
+        "noteB": {
+          "delaySec": 0.36,
+          "durationSec": 0.2
+        }
+      },
+      {
+        "lane": 4,
+        "instrument": "oboe",
+        "role": "expressive mid-woodwind answer",
+        "onsetSec": 0.26,
+        "noteA": {
+          "delaySec": 0.26,
+          "durationSec": 0.16
+        },
+        "noteB": {
+          "delaySec": 0.42,
+          "durationSec": 0.18
+        }
+      },
+      {
+        "lane": 5,
+        "instrument": "flute",
+        "role": "airy upper woodwind",
+        "onsetSec": 0.34,
+        "noteA": {
+          "delaySec": 0.34,
+          "durationSec": 0.14
+        },
+        "noteB": {
+          "delaySec": 0.48,
+          "durationSec": 0.16
+        }
+      },
+      {
+        "lane": 6,
+        "instrument": "trumpet",
+        "role": "crisp backbeat brass",
+        "onsetSec": 0.3,
+        "noteA": {
+          "delaySec": 0.3,
+          "durationSec": 0.13
+        },
+        "noteB": {
+          "delaySec": 0.43,
+          "durationSec": 0.15
+        }
+      },
+      {
+        "lane": 7,
+        "instrument": "piccolo",
+        "role": "light sparkling motif",
+        "onsetSec": 0.42,
+        "noteA": {
+          "delaySec": 0.42,
+          "durationSec": 0.09
+        },
+        "noteB": {
+          "delaySec": 0.51,
+          "durationSec": 0.11
+        }
+      }
     ],
     "envelopes": {
       "viola": {
-        "attack": 0.085,
-        "release": 0.22,
-        "duration": 0.52,
+        "attack": 0.045,
+        "release": 0.12,
+        "duration": 0.3,
         "loop": true,
-        "family": "strings"
+        "family": "strings",
+        "legato": true
       },
       "violin": {
-        "attack": 0.09,
-        "release": 0.23,
-        "duration": 0.52,
+        "attack": 0.04,
+        "release": 0.11,
+        "duration": 0.26,
         "loop": true,
-        "family": "strings"
+        "family": "strings",
+        "legato": true
       },
       "harp": {
-        "attack": 0.015,
-        "release": 0.3,
-        "duration": 0.48,
+        "attack": 0.006,
+        "release": 0.14,
+        "duration": 0.24,
         "loop": false,
-        "family": "plucked"
+        "family": "plucked",
+        "legato": false
       },
       "trumpet": {
-        "attack": 0.05,
-        "release": 0.18,
-        "duration": 0.52,
+        "attack": 0.014,
+        "release": 0.055,
+        "duration": 0.15,
         "loop": true,
-        "family": "brass"
+        "family": "brass",
+        "legato": true
       },
       "oboe": {
-        "attack": 0.065,
-        "release": 0.2,
-        "duration": 0.52,
+        "attack": 0.022,
+        "release": 0.07,
+        "duration": 0.18,
         "loop": true,
-        "family": "winds"
+        "family": "winds",
+        "legato": true
       },
       "clarinet": {
-        "attack": 0.06,
-        "release": 0.19,
-        "duration": 0.52,
+        "attack": 0.025,
+        "release": 0.08,
+        "duration": 0.2,
         "loop": true,
-        "family": "winds"
+        "family": "winds",
+        "legato": true
       },
       "flute": {
-        "attack": 0.07,
-        "release": 0.21,
-        "duration": 0.52,
+        "attack": 0.02,
+        "release": 0.06,
+        "duration": 0.16,
         "loop": true,
-        "family": "winds"
+        "family": "winds",
+        "legato": true
       },
       "piccolo": {
-        "attack": 0.055,
-        "release": 0.18,
-        "duration": 0.52,
+        "attack": 0.012,
+        "release": 0.04,
+        "duration": 0.11,
         "loop": true,
-        "family": "winds"
+        "family": "winds",
+        "legato": true
       },
       "contrabass": {
         "attack": 0.012,
         "release": 0.04,
         "duration": null,
         "loop": false,
-        "family": "bass"
+        "family": "bass",
+        "legato": false
       }
     },
     "queueCap": 256,
-    "queueCapChords": 2048,
+    "queueCapMotifs": 2048,
     "maxFrameNibbles": 512,
-    "maxFrameChords": 342,
+    "maxFrameMotifs": 342,
     "maxFrameBeats": 43,
-    "overflowRule": "When the shared striped beat queue exceeds 256 beats, drop oldest whole frames by frame seq. Never truncate a single valid 80-byte headers frame (14 beats) or 256-byte tx frame (43 beats).",
+    "overflowRule": "When the shared striped beat queue exceeds 256 beats, drop oldest whole frames by frame seq. Never truncate a single valid 80-byte headers frame (14 beats, 8.4 s) or 256-byte tx frame (43 beats, 25.8 s).",
     "silenceRule": "All 8 peer lanes schedule zero notes unless real /sync-frames payloads exist. /peers byte deltas may still play motif notes. Idle, mute, suspend, disconnect, 0 peers, and counter reset keep the striped queue silent.",
-    "decodeHint": "A listener reads each 200 ms beat as up to eight simultaneous 4-voice chords, one per orchestra lane, maps each lane chord through that instrument 8-note alphabet and the 64-entry consonant table, unpacks 6 bits per lane, then slices to the recorded nibbleCount."
+    "decodeHint": "A listener reads each 600 ms beat as up to eight staggered 2-note motifs, one per orchestra lane, maps each ordered pair through that instrument 8-note alphabet, unpacks 6 bits per lane, then slices to the recorded nibbleCount."
   },
   "peer_voices": [
     {
@@ -1934,7 +1995,7 @@
       ],
       "minMidi": 62,
       "maxMidi": 93,
-      "chordAlphabet": [
+      "motifAlphabet": [
         {
           "index": 0,
           "midi": 62,
@@ -2068,7 +2129,7 @@
       ],
       "minMidi": 62,
       "maxMidi": 93,
-      "chordAlphabet": [
+      "motifAlphabet": [
         {
           "index": 0,
           "midi": 62,
@@ -2202,7 +2263,7 @@
       ],
       "minMidi": 62,
       "maxMidi": 93,
-      "chordAlphabet": [
+      "motifAlphabet": [
         {
           "index": 0,
           "midi": 62,
@@ -2336,7 +2397,7 @@
       ],
       "minMidi": 62,
       "maxMidi": 93,
-      "chordAlphabet": [
+      "motifAlphabet": [
         {
           "index": 0,
           "midi": 69,
@@ -2470,7 +2531,7 @@
       ],
       "minMidi": 62,
       "maxMidi": 93,
-      "chordAlphabet": [
+      "motifAlphabet": [
         {
           "index": 0,
           "midi": 69,
@@ -2604,7 +2665,7 @@
       ],
       "minMidi": 62,
       "maxMidi": 93,
-      "chordAlphabet": [
+      "motifAlphabet": [
         {
           "index": 0,
           "midi": 69,
@@ -2738,7 +2799,7 @@
       ],
       "minMidi": 62,
       "maxMidi": 93,
-      "chordAlphabet": [
+      "motifAlphabet": [
         {
           "index": 0,
           "midi": 74,
@@ -2872,7 +2933,7 @@
       ],
       "minMidi": 62,
       "maxMidi": 93,
-      "chordAlphabet": [
+      "motifAlphabet": [
         {
           "index": 0,
           "midi": 81,
@@ -3110,72 +3171,81 @@
     "releaseFollowsNoteDuration": true,
     "peerInstruments": {
       "viola": {
-        "attack": 0.085,
-        "release": 0.22,
-        "duration": 0.52,
+        "attack": 0.045,
+        "release": 0.12,
+        "duration": 0.3,
         "loop": true,
-        "family": "strings"
+        "family": "strings",
+        "legato": true
       },
       "violin": {
-        "attack": 0.09,
-        "release": 0.23,
-        "duration": 0.52,
+        "attack": 0.04,
+        "release": 0.11,
+        "duration": 0.26,
         "loop": true,
-        "family": "strings"
+        "family": "strings",
+        "legato": true
       },
       "harp": {
-        "attack": 0.015,
-        "release": 0.3,
-        "duration": 0.48,
+        "attack": 0.006,
+        "release": 0.14,
+        "duration": 0.24,
         "loop": false,
-        "family": "plucked"
+        "family": "plucked",
+        "legato": false
       },
       "trumpet": {
-        "attack": 0.05,
-        "release": 0.18,
-        "duration": 0.52,
+        "attack": 0.014,
+        "release": 0.055,
+        "duration": 0.15,
         "loop": true,
-        "family": "brass"
+        "family": "brass",
+        "legato": true
       },
       "oboe": {
-        "attack": 0.065,
-        "release": 0.2,
-        "duration": 0.52,
+        "attack": 0.022,
+        "release": 0.07,
+        "duration": 0.18,
         "loop": true,
-        "family": "winds"
+        "family": "winds",
+        "legato": true
       },
       "clarinet": {
-        "attack": 0.06,
-        "release": 0.19,
-        "duration": 0.52,
+        "attack": 0.025,
+        "release": 0.08,
+        "duration": 0.2,
         "loop": true,
-        "family": "winds"
+        "family": "winds",
+        "legato": true
       },
       "flute": {
-        "attack": 0.07,
-        "release": 0.21,
-        "duration": 0.52,
+        "attack": 0.02,
+        "release": 0.06,
+        "duration": 0.16,
         "loop": true,
-        "family": "winds"
+        "family": "winds",
+        "legato": true
       },
       "piccolo": {
-        "attack": 0.055,
-        "release": 0.18,
-        "duration": 0.52,
+        "attack": 0.012,
+        "release": 0.04,
+        "duration": 0.11,
         "loop": true,
-        "family": "winds"
+        "family": "winds",
+        "legato": true
       },
       "contrabass": {
         "attack": 0.012,
         "release": 0.04,
         "duration": null,
         "loop": false,
-        "family": "bass"
+        "family": "bass",
+        "legato": false
       }
     },
-    "chordVoiceGain": 0.5,
-    "legatoOverlap": "Each 4-voice chord holds about 520 ms for strings, winds, and brass, and 480 ms for harp, across the 200 ms striped beat so consecutive chords crossfade without cutting the harp sample short.",
-    "stripedVoiceGain": 0.06540737725975564
+    "motifNoteGain": 1,
+    "staggeredPhrasing": "Each 600 ms beat gives every lane a distinct onset, duration, and attack so bowed strings, harp, woodwinds, brass, and piccolo read as separate orchestral sections.",
+    "stripedVoiceGain": 0.1414213562373095
   },
   "psychoacoustics": {
     "lowpassHz": 6200,
@@ -3186,13 +3256,13 @@
     "MIX_HEADROOM": 0.92,
     "DEFAULT_MASTER_VOLUME": 0.8,
     "LIMITER_THRESHOLD_DB": -3,
-    "CHORD_VOICE_GAIN": 0.5,
+    "MOTIF_NOTE_GAIN": 1,
     "registerGain": "lows below MIDI 55 and highs above MIDI 76 receive a small Fletcher-Munson lift",
     "bassMix": "Chain-ID contrabass plays at twice the previous linear gain (+6 dB) relative to peer voices. Mix headroom keeps the master limiter clean on phone speakers.",
-    "chordMix": "Each of the 4 chord voices is scaled by 1/sqrt(4)=0.5 so a peer chord keeps the previous single-note RMS and does not bury the doubled Chain-ID bass.",
-    "stripedMix": "Each striped lane chord is scaled by 1/sqrt(8)≈0.354 on top of the 4-voice 0.5 gain, then by 0.37 limiter headroom, so all 8 lanes together stay balanced against the 2× Chain-ID contrabass and clean under the -3 dB master limiter.",
+    "motifMix": "Each lane plays one note at a time from a 2-note motif, so the mix breathes and every instrument stays clearly heard.",
+    "stripedMix": "Each striped lane motif is scaled by 1/sqrt(8)≈0.354, then by limiter headroom, with piccolo slightly quieter, so the 8 staggered lanes stay balanced against the 2× Chain-ID contrabass and clean under the -3 dB master limiter.",
     "stereoSeating": "Symphony StereoPanner seating: viola -0.65, violin -0.45, harp -0.25, oboe -0.10, clarinet +0.10, flute +0.25, trumpet +0.45, piccolo +0.65, contrabass 0.0.",
-    "separation": "Peer chord alphabets stay at MIDI 62-93, inside each instrument +/-12 semitone sample shift, and at least 5 semitones above the chain-id bass at MIDI 45-57 (about 110-220 Hz)."
+    "separation": "Peer motif alphabets stay at MIDI 62-93, inside each instrument +/-12 semitone sample shift, and at least 5 semitones above the chain-id bass at MIDI 45-57 (about 110-220 Hz)."
   },
   "silenceRule": "Peer instruments stay silent unless real /sync-frames payloads or /peers byte deltas exist. The Chain-ID bass loops only while the live feed is connected to at least one peer and audio is unmuted and running. Disconnect, idle 0-peer, stop, mute, and suspend schedule zero bass notes.",
   "message_motifs": {
