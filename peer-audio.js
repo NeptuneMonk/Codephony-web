@@ -183,6 +183,21 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     }
   }
 
+  function applyNoteEnvelope(gain,note,when,duration){
+    const attack=Math.max(0.008,Number(note.attack)|| (note.legato?0.02:0.012));
+    const release=Math.max(0.03,Number(note.release)||0.04);
+    const peak=Math.max(0.0002,Number(note.gain)||0.0002);
+    const sustainAt=when+Math.max(attack,duration-release);
+    gain.gain.setValueAtTime(0.0001,when);
+    gain.gain.linearRampToValueAtTime(peak,when+attack);
+    if(note.legato){
+      gain.gain.setValueAtTime(peak,sustainAt);
+      gain.gain.exponentialRampToValueAtTime(0.0001,when+duration);
+    }else{
+      gain.gain.exponentialRampToValueAtTime(0.0001,when+duration);
+    }
+  }
+
   function playSynthNote(note,when){
     const osc=ctx.createOscillator();
     const gain=ctx.createGain();
@@ -191,9 +206,7 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     osc.type=inst?.fallbackType||'sine';
     osc.frequency.value=note.hz;
     pan.pan.value=note.pan;
-    gain.gain.setValueAtTime(0.0001,when);
-    gain.gain.linearRampToValueAtTime(note.gain,when+0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001,when+note.duration);
+    applyNoteEnvelope(gain,note,when,note.duration);
     osc.connect(gain);
     gain.connect(pan);
     pan.connect(mixDestination(note));
@@ -210,15 +223,20 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     src.buffer=buffer;
     src.playbackRate.value=note.playbackRate;
     pan.pan.value=note.pan;
-    const playDur=Math.min(note.duration+0.04,Math.max(0.08,buffer.duration/Math.max(0.25,note.playbackRate)));
-    gain.gain.setValueAtTime(0.0001,when);
-    gain.gain.linearRampToValueAtTime(note.gain,when+0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001,when+playDur);
+    const rate=Math.max(0.25,note.playbackRate);
+    const naturalDur=Math.max(0.08,buffer.duration/rate);
+    const duration=note.legato?Math.max(note.duration,0.08):Math.min(note.duration+0.04,naturalDur);
+    if(note.loop && naturalDur<duration+0.02){
+      src.loop=true;
+      src.loopStart=Math.min(buffer.duration*0.35,0.12);
+      src.loopEnd=Math.max(src.loopStart+0.05,buffer.duration*0.92);
+    }
+    applyNoteEnvelope(gain,note,when,duration);
     src.connect(gain);
     gain.connect(pan);
     pan.connect(mixDestination(note));
     src.start(when);
-    src.stop(when+playDur+0.02);
+    src.stop(when+duration+0.03);
     playing.add(src);
     return {nodes:[src,gain,pan],ended:src};
   }

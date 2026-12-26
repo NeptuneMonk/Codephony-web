@@ -269,7 +269,7 @@ function schedulePayloadStream(){
     if(!drained.silent)audio.playNotes(drained.notes);
     renderPayload(drained.active);
     if(drained.active){
-      lastActivity.set(drained.active.peerId,`${drained.active.msgType} payload nibble ${drained.active.nibbleIndex}/${drained.active.nibbleCount}`);
+      lastActivity.set(drained.active.peerId,`${drained.active.msgType} payload chord ${drained.active.chordIndex}/${drained.active.chordCount}`);
       renderRoster(liveRows);
     }
   }else{

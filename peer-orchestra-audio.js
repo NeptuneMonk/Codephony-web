@@ -25,7 +25,7 @@ export const MAX_SAFE_BASS_CHORD_GAIN=0.92;
 export const MAX_SAFE_LIMITER_INPUT=0.70;
 export const MAX_PEER_VOICES=8;
 export const PEER_MIN_MIDI=62;
-export const PEER_MAX_MIDI=91;
+export const PEER_MAX_MIDI=95;
 export const BASS_MIN_MIDI=45;
 export const BASS_MAX_MIDI=57;
 export const ELEKTRON_MAGIC='e1ec7a6e';
@@ -37,10 +37,33 @@ export const BASS_CYCLE_SEC=BASS_CYCLE_BEATS*BASS_BEAT_SEC;
 export const BASS_DORIAN_MIDI=[45,47,48,50,52,53,55,57];
 export const NIBBLE_MIDI=BASS_DORIAN_MIDI.concat(BASS_DORIAN_MIDI);
 export const PAYLOAD_MSG_TYPES=['headers','inv','block','tx'];
-export const PAYLOAD_QUEUE_CAP=2048;
+export const PAYLOAD_QUEUE_CAP=768;
 export const PAYLOAD_MAX_FRAME_NIBBLES=512;
-export const PAYLOAD_STEP_SEC=BASS_BEAT_SEC/4;
+export const PAYLOAD_MAX_FRAME_CHORDS=171;
+export const PAYLOAD_STEP_SEC=BASS_BEAT_SEC/2;
+export const PAYLOAD_BITS_PER_CHORD=12;
+export const PAYLOAD_NIBBLES_PER_CHORD=3;
+export const PAYLOAD_BITS_PER_SEC=40;
+export const CHORD_ALPHABET_SIZE=20;
+export const CHORD_VOICE_COUNT=4;
+export const CHORD_SYMBOL_COUNT=4096;
+export const CHORD_VOICE_GAIN=1/Math.sqrt(CHORD_VOICE_COUNT);
+export const CHORD_DURATION_SEC=0.68;
+export const CHORD_FRAME_START_DURATION_SEC=0.76;
+export const VOICE_STAGGER_SEC=[0,0.014,0.028,0.042];
+export const HARP_STAGGER_SEC=[0,0.025,0.050,0.075];
 export const SYNC_FRAME_HEX_MAX=4096;
+export const INSTRUMENT_ENVELOPES={
+  viola:{attack:0.085,release:0.250,duration:0.68,loop:true,family:'strings'},
+  violin:{attack:0.090,release:0.260,duration:0.70,loop:true,family:'strings'},
+  harp:{attack:0.015,release:0.820,duration:0.82,loop:false,family:'plucked'},
+  trumpet:{attack:0.050,release:0.180,duration:0.64,loop:true,family:'brass'},
+  oboe:{attack:0.065,release:0.200,duration:0.66,loop:true,family:'winds'},
+  clarinet:{attack:0.060,release:0.190,duration:0.66,loop:true,family:'winds'},
+  flute:{attack:0.070,release:0.210,duration:0.68,loop:true,family:'winds'},
+  piccolo:{attack:0.055,release:0.180,duration:0.64,loop:true,family:'winds'},
+  contrabass:{attack:0.012,release:0.040,duration:null,loop:false,family:'bass'}
+};
 
 export const CHAINS={
   elektron:{id:'elektron-mainnet',name:'Elektron Mainnet',magic:'e1ec7a6e'},
@@ -67,8 +90,8 @@ export const PEER_VOICES=[
   {slot:3,instrument:'trumpet',family:'brass',register:'mid-high',tonicMidi:74,pan:-0.10,bandHz:[440,1175]},
   {slot:4,instrument:'oboe',family:'woodwind',register:'mid-high',tonicMidi:74,pan:0.10,bandHz:[440,1175]},
   {slot:5,instrument:'clarinet',family:'woodwind',register:'mid-high',tonicMidi:74,pan:0.30,bandHz:[440,1175]},
-  {slot:6,instrument:'flute',family:'woodwind',register:'high',tonicMidi:74,pan:0.50,bandHz:[698,1575]},
-  {slot:7,instrument:'piccolo',family:'woodwind',register:'high',tonicMidi:86,pan:0.70,bandHz:[1175,1575]}
+  {slot:6,instrument:'flute',family:'woodwind',register:'high',tonicMidi:74,pan:0.50,bandHz:[293,1976]},
+  {slot:7,instrument:'piccolo',family:'woodwind',register:'high',tonicMidi:86,pan:0.70,bandHz:[293,1976]}
 ];
 
 export const BASS_BEACON={
@@ -455,9 +478,18 @@ export function estimateLimiterInputPeak({
   return (bass+peers)*MIX_HEADROOM*volume;
 }
 
-function decorateNote(note,instrument,pan,velocity){
+export function envelopeForInstrument(instrument){
+  return INSTRUMENT_ENVELOPES[instrument]||INSTRUMENT_ENVELOPES.violin;
+}
+
+export function staggerForInstrument(instrument){
+  return instrument==='harp'?HARP_STAGGER_SEC:VOICE_STAGGER_SEC;
+}
+
+function decorateNote(note,instrument,pan,velocity,gainScale=1){
   const midi=note.midi;
-  return {
+  const envelope=envelopeForInstrument(instrument);
+  const decorated={
     instrument,
     midi,
     name:midiName(midi),
@@ -465,9 +497,16 @@ function decorateNote(note,instrument,pan,velocity){
     playbackRate:playbackRateFor(midi,instrument),
     delay:note.delay,
     duration:note.duration,
-    gain:velocity*registerGain(midi)*mixGainForInstrument(instrument),
+    gain:velocity*registerGain(midi)*mixGainForInstrument(instrument)*gainScale,
     pan
   };
+  if(instrument!=='contrabass'){
+    decorated.attack=note.attack??envelope.attack;
+    decorated.release=note.release??envelope.release;
+    decorated.loop=note.loop??envelope.loop;
+    decorated.legato=true;
+  }
+  return decorated;
 }
 
 export function planEvent(event,voice=null){
@@ -477,12 +516,14 @@ export function planEvent(event,voice=null){
   if(!type||!MOTIFS[type]||!voice)return {silent:true,notes:[],voice:null,motif:null};
   const motif=MOTIFS[type][direction];
   const velocity=velocityFromBytes(event.bytes);
+  const envelope=envelopeForInstrument(voice.instrument);
   const notes=motif.notes.map(note=>{
     let midi=degreeToMidi(note.degree,note.octave,voice.tonicMidi);
     while(midi<PEER_MIN_MIDI)midi+=12;
     while(midi>Math.min(PEER_MAX_MIDI,voice.tonicMidi+12))midi-=12;
     while(midi<PEER_MIN_MIDI)midi+=12;
-    return decorateNote({...note,midi},voice.instrument,voice.pan,velocity);
+    const duration=Math.max(note.duration,0.48);
+    return decorateNote({...note,midi,duration,attack:envelope.attack,release:envelope.release,loop:envelope.loop},voice.instrument,voice.pan,velocity);
   });
   return {
     silent:false,
@@ -608,85 +649,224 @@ export function voicePlayableRange(voice){
   };
 }
 
-export function payloadAlphabetForVoice(voice){
-  const range=voicePlayableRange(voice);
-  const scale=dorianMidisInRange(range.minMidi,range.maxMidi);
-  if(scale.length<4)throw Error('Peer voice register is too narrow for a payload alphabet');
-  const alphabet=[];
-  for(let nibble=0;nibble<16;nibble++){
-    const degree=nibble%scale.length;
-    const high=nibble>=8;
-    let midi=scale[degree];
-    if(high && midi+12<=range.maxMidi && scale.includes(midi+12))midi+=12;
-    else if(high && scale[Math.min(scale.length-1,degree+1)]>midi)midi=scale[Math.min(scale.length-1,degree+Math.max(1,Math.floor(scale.length/2)))];
-    alphabet.push({
-      nibble,
-      midi,
-      name:midiName(midi),
-      hz:Number(midiToHz(midi).toFixed(4)),
-      duration:high?0.22:0.14,
-      accent:high,
-      degree
-    });
-  }
-  const unique=new Set(alphabet.map(item=>`${item.midi}:${item.duration}:${item.accent}`));
-  if(unique.size!==16){
-    for(let nibble=0;nibble<16;nibble++){
-      alphabet[nibble].duration=nibble>=8?0.22:0.14;
-      alphabet[nibble].accent=nibble>=8;
-      alphabet[nibble].midi=scale[nibble%scale.length];
-      alphabet[nibble].name=midiName(alphabet[nibble].midi);
-      alphabet[nibble].hz=Number(midiToHz(alphabet[nibble].midi).toFixed(4));
-    }
-  }
-  return alphabet;
+function chordAlphabetStartMidi(voice){
+  const instrument=voice?.instrument;
+  if(instrument==='piccolo'||instrument==='flute')return PEER_MIN_MIDI;
+  return PEER_MIN_MIDI;
 }
 
-export function encodePayloadHex(payloadHex,voice){
+export function chordAlphabetForVoice(voice){
+  if(!voice)throw Error('Peer voice is required for a chord alphabet');
+  const start=Math.max(PEER_MIN_MIDI,chordAlphabetStartMidi(voice));
+  const midis=dorianMidisInRange(start,start+48).slice(0,CHORD_ALPHABET_SIZE);
+  if(midis.length!==CHORD_ALPHABET_SIZE)throw Error('Peer voice register is too narrow for a 20-note chord alphabet');
+  for(let i=1;i<midis.length;i++){
+    if(!(midis[i]>midis[i-1]))throw Error('Chord alphabet pitches must be strictly ascending');
+  }
+  if(new Set(midis).size!==CHORD_ALPHABET_SIZE)throw Error('Chord alphabet pitches must be unique');
+  if(midis[0]<PEER_MIN_MIDI)throw Error('Chord alphabet must stay at or above MIDI 62');
+  if(midis[0]-BASS_MAX_MIDI<5)throw Error('Chord alphabet must keep a 5-semitone guard above the chain-id bass');
+  return midis.map((midi,index)=>({
+    index,
+    midi,
+    name:midiName(midi),
+    hz:Number(midiToHz(midi).toFixed(4))
+  }));
+}
+
+export function payloadAlphabetForVoice(voice){
+  return chordAlphabetForVoice(voice);
+}
+
+function combinationsOf(n,k){
+  const out=[];
+  const idx=Array.from({length:k},(_,i)=>i);
+  while(true){
+    out.push(idx.slice());
+    let i=k-1;
+    while(i>=0&&idx[i]===n-k+i)i--;
+    if(i<0)break;
+    idx[i]++;
+    for(let j=i+1;j<k;j++)idx[j]=idx[j-1]+1;
+  }
+  return out;
+}
+
+export function chordMinGap(indices){
+  return Math.min(indices[1]-indices[0],indices[2]-indices[1],indices[3]-indices[2]);
+}
+
+function chordSpan(indices){
+  return indices[3]-indices[0];
+}
+
+function chordOneStepCount(indices){
+  return [indices[1]-indices[0],indices[2]-indices[1],indices[3]-indices[2]].filter(gap=>gap===1).length;
+}
+
+function compareChordVoicing(a,b){
+  const ones=chordOneStepCount(a)-chordOneStepCount(b);
+  if(ones)return ones;
+  const gap=chordMinGap(b)-chordMinGap(a);
+  if(gap)return gap;
+  const span=chordSpan(b)-chordSpan(a);
+  if(span)return span;
+  for(let i=0;i<4;i++){
+    if(a[i]!==b[i])return a[i]-b[i];
+  }
+  return 0;
+}
+
+function buildChordSymbolTable(){
+  const ranked=combinationsOf(CHORD_ALPHABET_SIZE,CHORD_VOICE_COUNT).sort(compareChordVoicing);
+  const table=ranked.slice(0,CHORD_SYMBOL_COUNT);
+  if(table.length!==CHORD_SYMBOL_COUNT)throw Error('Chord symbol table must contain 4096 voicings');
+  const unique=new Set(table.map(item=>item.join(',')));
+  if(unique.size!==CHORD_SYMBOL_COUNT)throw Error('Chord symbol table must be unique');
+  return table;
+}
+
+export const CHORD_SYMBOL_TABLE=buildChordSymbolTable();
+const CHORD_SYMBOL_INDEX=new Map(CHORD_SYMBOL_TABLE.map((indices,symbol)=>[indices.join(','),symbol]));
+
+export function chordIndicesForSymbol(symbol){
+  const value=Number(symbol);
+  if(!Number.isInteger(value)||value<0||value>=CHORD_SYMBOL_COUNT)throw Error('Chord symbol must be an integer 0..4095');
+  return CHORD_SYMBOL_TABLE[value].slice();
+}
+
+export function symbolForChordIndices(indices){
+  const key=(Array.isArray(indices)?indices:[]).map(Number).join(',');
+  if(!CHORD_SYMBOL_INDEX.has(key))throw Error('Chord indices are not in the 12-bit consonant table');
+  return CHORD_SYMBOL_INDEX.get(key);
+}
+
+function normalizePayloadHex(payloadHex){
   const hex=String(payloadHex||'').trim().toLowerCase();
   if(!/^[0-9a-f]*$/.test(hex)||hex.length%2!==0)throw Error('payload_hex must be even-length hex');
-  const alphabet=payloadAlphabetForVoice(voice);
-  return [...hex].map((ch,index)=>{
-    const nibble=parseInt(ch,16);
-    const symbol=alphabet[nibble];
-    return {index,nibble,hex:ch,...symbol};
+  return hex;
+}
+
+export function packPayloadNibbles(payloadHex){
+  const hex=normalizePayloadHex(payloadHex);
+  const nibbles=[...hex].map(ch=>parseInt(ch,16));
+  const symbols=[];
+  for(let i=0;i<nibbles.length;i+=PAYLOAD_NIBBLES_PER_CHORD){
+    const slice=nibbles.slice(i,i+PAYLOAD_NIBBLES_PER_CHORD);
+    const n0=slice[0]??0;
+    const n1=slice[1]??0;
+    const n2=slice[2]??0;
+    symbols.push({
+      symbolIndex:symbols.length,
+      nibbleOffset:i,
+      nibbleCount:slice.length,
+      nibbles:slice,
+      paddedNibbles:[n0,n1,n2],
+      value:(n0<<8)|(n1<<4)|n2,
+      hex:slice.map(n=>n.toString(16)).join('')
+    });
+  }
+  return {hex,nibbles,nibbleCount:nibbles.length,byteLen:hex.length/2,symbols};
+}
+
+export function encodePayloadToChords(payloadHex,voice){
+  const packed=packPayloadNibbles(payloadHex);
+  const alphabet=chordAlphabetForVoice(voice);
+  return packed.symbols.map(item=>{
+    const indices=chordIndicesForSymbol(item.value);
+    const pitches=indices.map(index=>alphabet[index]);
+    return {
+      ...item,
+      indices,
+      midis:pitches.map(pitch=>pitch.midi),
+      names:pitches.map(pitch=>pitch.name),
+      pitches
+    };
   });
 }
 
-export function decodePayloadNotes(notes,voice){
-  const alphabet=payloadAlphabetForVoice(voice);
-  return (notes||[]).map(note=>{
-    const midi=Number(note.midi);
-    const duration=Number(note.duration);
-    const accent=Boolean(note.accent);
-    const match=alphabet.find(symbol=>symbol.midi===midi && Math.abs(symbol.duration-duration)<0.001 && symbol.accent===accent)
-      || alphabet.find(symbol=>symbol.midi===midi && symbol.accent===accent)
-      || alphabet.find(symbol=>symbol.midi===midi && Math.abs(symbol.duration-duration)<0.03);
-    if(!match)throw Error('Unable to decode payload note');
-    return match.nibble.toString(16);
-  }).join('');
+export function encodePayloadHex(payloadHex,voice){
+  return encodePayloadToChords(payloadHex,voice);
 }
 
-export function planPayloadNibble(frame,voice,nibbleIndex){
+function chordIndicesFromDecoded(chord,voice){
+  if(Array.isArray(chord?.indices)&&chord.indices.length===4)return chord.indices.map(Number);
+  const alphabet=chordAlphabetForVoice(voice);
+  const midiToIndex=new Map(alphabet.map(pitch=>[pitch.midi,pitch.index]));
+  const midis=Array.isArray(chord?.midis)?chord.midis:(Array.isArray(chord)?chord:[]);
+  if(midis.length!==4)throw Error('Each chord must contain 4 pitches');
+  const indices=midis.map(midi=>{
+    const index=midiToIndex.get(Number(midi));
+    if(index==null)throw Error('Chord pitch is outside the peer 20-note alphabet');
+    return index;
+  }).sort((a,b)=>a-b);
+  return indices;
+}
+
+export function decodeChordsToPayload(chords,voice,expectedNibbles){
+  const list=Array.isArray(chords)?chords:[];
+  let hex='';
+  for(const chord of list){
+    const indices=chordIndicesFromDecoded(chord,voice);
+    const value=symbolForChordIndices(indices);
+    hex+=((value>>8)&15).toString(16)+((value>>4)&15).toString(16)+(value&15).toString(16);
+  }
+  if(expectedNibbles==null)return hex;
+  const count=Math.max(0,Number(expectedNibbles)||0);
+  return hex.slice(0,count);
+}
+
+export function decodePayloadNotes(notes,voice,expectedNibbles=null){
+  const grouped=[];
+  const list=Array.isArray(notes)?notes:[];
+  for(let i=0;i<list.length;i+=CHORD_VOICE_COUNT){
+    grouped.push({midis:list.slice(i,i+CHORD_VOICE_COUNT).map(note=>Number(note.midi??note))});
+  }
+  const nibbleCount=expectedNibbles??grouped.length*PAYLOAD_NIBBLES_PER_CHORD;
+  return decodeChordsToPayload(grouped,voice,nibbleCount);
+}
+
+export function planPayloadChord(frame,voice,chordIndex){
   if(!frame||!voice)return {silent:true,notes:[]};
-  const symbols=encodePayloadHex(frame.payload_hex,voice);
-  const symbol=symbols[nibbleIndex];
-  if(!symbol)return {silent:true,notes:[]};
-  const frameStart=nibbleIndex===0 && PAYLOAD_MSG_TYPES.includes(frame.msg_type);
-  const velocity=(frameStart?0.17:0.11)+(symbol.accent?0.02:0);
-  const duration=frameStart?symbol.duration+0.04:symbol.duration;
-  const note=decorateNote({midi:symbol.midi,delay:0,duration},voice.instrument,voice.pan,velocity);
+  const chords=encodePayloadToChords(frame.payload_hex,voice);
+  const chord=chords[chordIndex];
+  if(!chord)return {silent:true,notes:[]};
+  const frameStart=chordIndex===0 && PAYLOAD_MSG_TYPES.includes(frame.msg_type);
+  const envelope=envelopeForInstrument(voice.instrument);
+  const stagger=staggerForInstrument(voice.instrument);
+  const velocity=frameStart?0.17:0.11;
+  const duration=frameStart?Math.max(envelope.duration,CHORD_FRAME_START_DURATION_SEC):envelope.duration;
+  const notes=chord.midis.map((midi,voiceIndex)=>{
+    const note=decorateNote({
+      midi,
+      delay:stagger[voiceIndex]||0,
+      duration,
+      attack:envelope.attack,
+      release:envelope.release,
+      loop:envelope.loop
+    },voice.instrument,voice.pan,velocity,CHORD_VOICE_GAIN);
+    return {...note,accent:frameStart,voiceIndex,chordIndex};
+  });
   return {
     silent:false,
     peerId:frame.peer_id,
     msgType:frame.msg_type,
-    nibbleIndex,
-    nibbleCount:symbols.length,
-    nibble:symbol.nibble,
-    hex:symbol.hex,
-    accent:frameStart||symbol.accent,
-    notes:[{...note,accent:symbol.accent,duration}]
+    chordIndex,
+    chordCount:chords.length,
+    nibbleCount:frame.payload_hex.length,
+    byteLen:frame.byte_len??frame.payload_hex.length/2,
+    symbol:chord.value,
+    hex:chord.hex,
+    indices:chord.indices,
+    midis:chord.midis,
+    names:chord.names,
+    accent:frameStart,
+    notes
   };
+}
+
+export function planPayloadNibble(frame,voice,nibbleIndex){
+  return planPayloadChord(frame,voice,nibbleIndex);
 }
 
 function isPlainObject(value){
@@ -756,15 +936,17 @@ export function createPayloadQueue(){
 
 export function enqueuePayloadFrame(queue,frame,voice){
   if(!queue||!frame||!voice)return queue;
-  const symbols=encodePayloadHex(frame.payload_hex,voice);
+  const chords=encodePayloadToChords(frame.payload_hex,voice);
   const current=queue.byPeer.get(frame.peer_id)||[];
-  const incoming=symbols.map((symbol,index)=>({
+  const incoming=chords.map((chord,index)=>({
     peerId:frame.peer_id,
     voice,
     frame,
-    nibbleIndex:index,
-    nibbleCount:symbols.length,
-    symbol
+    chordIndex:index,
+    chordCount:chords.length,
+    nibbleCount:frame.payload_hex.length,
+    byteLen:frame.byte_len??frame.payload_hex.length/2,
+    chord
   }));
   const next=trimPayloadQueue(current.concat(incoming));
   queue.byPeer.set(frame.peer_id,next);
@@ -788,7 +970,7 @@ export function dequeuePayloadNotes(queue){
   for(const [peerId,items] of queue.byPeer){
     if(!items.length)continue;
     const item=items.shift();
-    const plan=planPayloadNibble(item.frame,item.voice,item.nibbleIndex);
+    const plan=planPayloadChord(item.frame,item.voice,item.chordIndex);
     if(!plan.silent){
       plans.push({...plan,item});
       queue.active={
@@ -797,8 +979,10 @@ export function dequeuePayloadNotes(queue){
         msgType:item.frame.msg_type,
         byteLen:item.frame.byte_len,
         payloadHex:item.frame.payload_hex,
-        nibbleIndex:item.nibbleIndex+1,
-        nibbleCount:item.nibbleCount
+        chordIndex:item.chordIndex+1,
+        chordCount:item.chordCount,
+        nibbleCount:item.nibbleCount,
+        bitsPerSec:PAYLOAD_BITS_PER_SEC
       };
     }
     if(!items.length)queue.byPeer.delete(peerId);
@@ -819,7 +1003,9 @@ export function formatPayloadReadout(active){
   const hex=String(active.payloadHex||'');
   const preview=hex.length>8?`${hex.slice(0,8)}…`:hex;
   const instrument=active.instrument?active.instrument[0].toUpperCase()+active.instrument.slice(1):'Voice';
-  return `Peer #${active.peerId} · ${instrument} · ${active.msgType} · ${active.byteLen} B · ${preview} · nibble ${active.nibbleIndex}/${active.nibbleCount}`;
+  const chordIndex=active.chordIndex??active.nibbleIndex??0;
+  const chordCount=active.chordCount??active.nibbleCount??0;
+  return `Peer #${active.peerId} · ${instrument} 4-voice · ${active.msgType} · ${active.byteLen} B · ${preview} · chord ${chordIndex}/${chordCount} · ${PAYLOAD_BITS_PER_SEC} bps`;
 }
 
 export function codebookDocument(){
@@ -860,7 +1046,7 @@ export function codebookDocument(){
     };
   }
   return {
-    version:3,
+    version:4,
     license:'CC0-1.0',
     sampleLibrary:'Versilian Studios VSCO 2 Community Edition',
     upstream:'https://github.com/sgossner/VSCO-2-CE',
@@ -908,22 +1094,47 @@ export function codebookDocument(){
     },
     payload_stream:{
       source:'GET /sync-frames?after=<seq> sibling of a /peers feed URL',
-      unit:'4-bit nibble, one musical note per payload_hex character',
-      alphabet:'16-symbol D Dorian alphabet inside the peer instrument register',
+      unit:'12-bit symbol, three payload_hex nibbles packed into one 4-voice D Dorian chord',
+      alphabet:'20-note D Dorian pitch alphabet per peer instrument, starting at MIDI 62',
+      codec:{
+        bitsPerChord:PAYLOAD_BITS_PER_CHORD,
+        nibblesPerChord:PAYLOAD_NIBBLES_PER_CHORD,
+        symbolRange:[0,4095],
+        packing:'value = (nibble0 << 8) | (nibble1 << 4) | nibble2. The first payload nibble occupies the high 4 bits.',
+        leftoverRule:'If the nibble count is not a multiple of 3, pad the unused low nibbles of the final chord with 0 and slice decoded hex back to the exact nibbleCount / byteLen.',
+        mapping:'Deterministic consonant table of 4096 unique 4-index subsets of 0..19. Rank all C(20,4)=4845 combinations by fewer adjacent 1-step pairs, then larger minimum adjacent spacing, then wider span, then lexicographic index order. Keep the first 4096. Decode looks up the sorted 4-index chord in that table.',
+        encode:'encodePayloadToChords(payloadHex, voice)',
+        decode:'decodeChordsToPayload(chords, voice, expectedNibbles)',
+        bijective:true,
+        lossless:true,
+        tableLength:CHORD_SYMBOL_TABLE.length,
+        openVoicingCount:CHORD_SYMBOL_TABLE.filter(indices=>chordMinGap(indices)>=2).length,
+        chordSymbolTable:CHORD_SYMBOL_TABLE
+      },
       frameStartAccent:PAYLOAD_MSG_TYPES,
-      pace:'16th notes locked to the 100 BPM bass pulse',
+      pace:'100 BPM 8th-note cadence, 300 ms per chord, 40 bits/sec (5 bytes/sec) per peer',
+      stepSec:PAYLOAD_STEP_SEC,
+      bitsPerSec:PAYLOAD_BITS_PER_SEC,
+      chordDurationSec:CHORD_DURATION_SEC,
+      frameStartDurationSec:CHORD_FRAME_START_DURATION_SEC,
+      voiceGain:CHORD_VOICE_GAIN,
+      staggerSec:VOICE_STAGGER_SEC,
+      harpStaggerSec:HARP_STAGGER_SEC,
+      envelopes:INSTRUMENT_ENVELOPES,
       queueCap:PAYLOAD_QUEUE_CAP,
       maxFrameNibbles:PAYLOAD_MAX_FRAME_NIBBLES,
-      overflowRule:'When the per-peer queue exceeds the cap, drop oldest whole frames by frame seq. Never truncate a single valid frame.',
+      maxFrameChords:PAYLOAD_MAX_FRAME_CHORDS,
+      overflowRule:'When the per-peer queue exceeds the cap, drop oldest whole frames by frame seq. Never truncate a single valid 80-byte headers or 256-byte tx frame.',
       silenceRule:'Peer voices schedule zero notes unless real /sync-frames payloads or /peers byte deltas exist.',
-      decodeHint:'A listener identifies the peer instrument, reads each 16th-note symbol through that voice alphabet, and concatenates nibbles back into payload_hex.'
+      decodeHint:'A listener identifies the peer instrument, reads each 300 ms 4-voice chord through that voice 20-note alphabet and the consonant table, unpacks 12 bits into 3 nibbles, then slices to the recorded nibbleCount.'
     },
     peer_voices:PEER_VOICES.map(voice=>({
       ...voice,
       frequencyBandHz:voice.bandHz,
       minMidi:PEER_MIN_MIDI,
       maxMidi:PEER_MAX_MIDI,
-      payloadAlphabet:payloadAlphabetForVoice({...voice,peerId:voice.slot})
+      chordAlphabet:chordAlphabetForVoice({...voice,peerId:voice.slot}),
+      payloadAlphabet:chordAlphabetForVoice({...voice,peerId:voice.slot})
     })),
     maxPeerVoices:MAX_PEER_VOICES,
     assignmentRule:'Keep a sticky peer_id to voice_slot map while connected. New peers take the lowest free slot. Disconnecting a lower-ID peer never reassigns remaining peers. At most 8 concurrent peers receive a voice.',
@@ -942,7 +1153,10 @@ export function codebookDocument(){
     envelopes:{
       sampleAttackSec:0.012,
       synthAttackSec:0.02,
-      releaseFollowsNoteDuration:true
+      releaseFollowsNoteDuration:true,
+      peerInstruments:INSTRUMENT_ENVELOPES,
+      chordVoiceGain:CHORD_VOICE_GAIN,
+      legatoOverlap:'Each 4-voice chord holds about 620-760 ms across the 300 ms step so consecutive chords crossfade like bowed strings and sustained winds.'
     },
     psychoacoustics:{
       lowpassHz:LOWPASS_HZ,
@@ -953,9 +1167,11 @@ export function codebookDocument(){
       MIX_HEADROOM,
       DEFAULT_MASTER_VOLUME,
       LIMITER_THRESHOLD_DB,
+      CHORD_VOICE_GAIN,
       registerGain:'lows below MIDI 55 and highs above MIDI 76 receive a small Fletcher-Munson lift',
       bassMix:'Chain-ID contrabass plays at twice the previous linear gain (+6 dB) relative to peer voices. Mix headroom keeps the master limiter clean on phone speakers.',
-      separation:'Peer voices stay at MIDI 62-91 (about 293-1575 Hz). The chain-id bass stays at MIDI 45-57 (about 110-220 Hz).'
+      chordMix:'Each of the 4 chord voices is scaled by 1/sqrt(4)=0.5 so a peer chord keeps the previous single-note RMS and does not bury the doubled Chain-ID bass.',
+      separation:'Peer voices stay at MIDI 62-95 (about 293-1976 Hz), at least 5 semitones above the chain-id bass at MIDI 45-57 (about 110-220 Hz).'
     },
     silenceRule:'Peer instruments stay silent unless real /sync-frames payloads or /peers byte deltas exist. The Chain-ID bass loops only while the live feed is connected to at least one peer and audio is unmuted and running. Disconnect, idle 0-peer, stop, mute, and suspend schedule zero bass notes.',
     message_motifs,
