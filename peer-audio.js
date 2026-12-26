@@ -1,7 +1,13 @@
-import {PITCHES,DEFAULT_VOICE_CAP} from './peer-counter-engine.js';
+import {DEFAULT_VOICE_CAP} from './peer-counter-engine.js';
+import {
+  INSTRUMENTS,MANIFEST_URL,LOWPASS_HZ,REVERB_DRY,REVERB_WET,
+  planEvent,createHallImpulse
+} from './peer-orchestra-audio.js';
 
 export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
-  let ctx=null,master=null,limiter=null,volume=0.8,muted=false,voices=0,active=false;
+  let ctx=null,master=null,limiter=null,filter=null,dry=null,wet=null,convolver=null;
+  let volume=0.8,muted=false,voices=0,active=false;
+  let samples=new Map(),sampleState='idle',sampleError=null,loadPromise=null;
   const stateListeners=new Set();
 
   function applyGain(){
@@ -13,23 +19,73 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     for(const fn of stateListeners)fn(getState());
   }
 
-  function ensure(){
-    if(ctx)return ctx;
-    const Ctor=window.AudioContext||window.webkitAudioContext;
-    if(!Ctor)throw Error('Web Audio is not supported in this browser');
-    ctx=new Ctor();
-    master=ctx.createGain();
-    limiter=ctx.createDynamicsCompressor();
+  function buildGraph(audio){
+    master=audio.createGain();
+    limiter=audio.createDynamicsCompressor();
     limiter.threshold.value=-3;
     limiter.knee.value=0;
     limiter.ratio.value=20;
     limiter.attack.value=0.003;
     limiter.release.value=0.12;
+    filter=audio.createBiquadFilter();
+    filter.type='lowpass';
+    filter.frequency.value=LOWPASS_HZ;
+    filter.Q.value=0.7;
+    dry=audio.createGain();
+    wet=audio.createGain();
+    dry.gain.value=REVERB_DRY;
+    wet.gain.value=REVERB_WET;
+    convolver=audio.createConvolver();
+    convolver.buffer=createHallImpulse(audio);
+    filter.connect(dry);
+    filter.connect(convolver);
+    convolver.connect(wet);
+    dry.connect(master);
+    wet.connect(master);
     master.connect(limiter);
-    limiter.connect(ctx.destination);
+    limiter.connect(audio.destination);
+  }
+
+  function ensure(){
+    if(ctx)return ctx;
+    const Ctor=window.AudioContext||window.webkitAudioContext;
+    if(!Ctor)throw Error('Web Audio is not supported in this browser');
+    ctx=new Ctor();
+    buildGraph(ctx);
     applyGain();
     ctx.addEventListener('statechange',notify);
     return ctx;
+  }
+
+  async function loadSamples(){
+    if(sampleState==='ready'||sampleState==='loading')return loadPromise;
+    sampleState='loading';
+    notify();
+    loadPromise=(async()=>{
+      const audio=ensure();
+      try{
+        const response=await fetch(MANIFEST_URL,{cache:'force-cache',credentials:'omit'});
+        if(!response.ok)throw Error('Sample manifest HTTP '+response.status);
+        const manifest=await response.json();
+        const entries=Array.isArray(manifest.instruments)?manifest.instruments:[];
+        await Promise.all(entries.map(async entry=>{
+          try{
+            const file=await fetch(entry.file,{cache:'force-cache',credentials:'omit'});
+            if(!file.ok)throw Error('HTTP '+file.status);
+            const buffer=await audio.decodeAudioData(await file.arrayBuffer());
+            samples.set(entry.id,buffer);
+          }catch(err){
+            sampleError=err.message;
+          }
+        }));
+        sampleState=samples.size?'ready':'fallback';
+      }catch(err){
+        sampleState='fallback';
+        sampleError=err.message;
+      }
+      notify();
+    })();
+    return loadPromise;
   }
 
   function getState(){
@@ -39,7 +95,10 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
       volume,
       voices,
       contextState:ctx?ctx.state:'closed',
-      needsResume:Boolean(active&&ctx&&ctx.state!=='running')
+      needsResume:Boolean(active&&ctx&&ctx.state!=='running'),
+      sampleState,
+      sampleError,
+      samplesLoaded:samples.size
     };
   }
 
@@ -47,6 +106,7 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     const audio=ensure();
     active=true;
     if(audio.state!=='running')await audio.resume();
+    loadSamples();
     notify();
     return audio;
   }
@@ -62,11 +122,15 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
   async function stop(){
     active=false;
     voices=0;
+    samples=new Map();
+    sampleState='idle';
+    sampleError=null;
+    loadPromise=null;
     if(ctx){
       try{await ctx.close();}catch{}
       ctx.removeEventListener?.('statechange',notify);
     }
-    ctx=null;master=null;limiter=null;
+    ctx=null;master=null;limiter=null;filter=null;dry=null;wet=null;convolver=null;
     notify();
   }
 
@@ -82,27 +146,70 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     notify();
   }
 
+  function releaseVoice(nodes){
+    voices=Math.max(0,voices-1);
+    for(const node of nodes){
+      try{node.disconnect();}catch{}
+    }
+  }
+
+  function playSynthNote(note,when){
+    const osc=ctx.createOscillator();
+    const gain=ctx.createGain();
+    const pan=ctx.createStereoPanner();
+    const inst=INSTRUMENTS[note.instrument];
+    osc.type=inst?.fallbackType||'sine';
+    osc.frequency.value=note.hz;
+    pan.pan.value=note.pan;
+    gain.gain.setValueAtTime(0.0001,when);
+    gain.gain.linearRampToValueAtTime(note.gain,when+0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001,when+note.duration);
+    osc.connect(gain);
+    gain.connect(pan);
+    pan.connect(filter);
+    osc.start(when);
+    osc.stop(when+note.duration+0.03);
+    return {nodes:[osc,gain,pan],ended:osc};
+  }
+
+  function playSampleNote(note,when,buffer){
+    const src=ctx.createBufferSource();
+    const gain=ctx.createGain();
+    const pan=ctx.createStereoPanner();
+    src.buffer=buffer;
+    src.playbackRate.value=note.playbackRate;
+    pan.pan.value=note.pan;
+    const playDur=Math.min(note.duration+0.04,Math.max(0.08,buffer.duration/Math.max(0.25,note.playbackRate)));
+    gain.gain.setValueAtTime(0.0001,when);
+    gain.gain.linearRampToValueAtTime(note.gain,when+0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001,when+playDur);
+    src.connect(gain);
+    gain.connect(pan);
+    pan.connect(filter);
+    src.start(when);
+    src.stop(when+playDur+0.02);
+    return {nodes:[src,gain,pan],ended:src};
+  }
+
   function play(event,delay=0){
     if(!ctx||ctx.state!=='running'||muted)return false;
     if(voices>=voiceCap)return false;
+    const plan=planEvent(event);
+    if(plan.silent||!plan.notes.length)return false;
     const t=ctx.currentTime+Math.max(0,delay);
-    const osc=ctx.createOscillator();
-    const gain=ctx.createGain();
-    osc.type=event.direction==='sent'?'sine':'triangle';
-    osc.frequency.value=196*Math.pow(2,((PITCHES[event.type]??0)+(event.id%9)*2)/12);
-    gain.gain.setValueAtTime(0.0001,t);
-    gain.gain.linearRampToValueAtTime(0.12,t+0.025);
-    gain.gain.exponentialRampToValueAtTime(0.0001,t+0.18);
-    osc.connect(gain);
-    gain.connect(master);
+    const pending=[];
+    let remaining=plan.notes.length;
     voices++;
-    osc.onended=()=>{
-      voices=Math.max(0,voices-1);
-      try{osc.disconnect();}catch{}
-      try{gain.disconnect();}catch{}
-    };
-    osc.start(t);
-    osc.stop(t+0.2);
+    for(const note of plan.notes){
+      const when=t+note.delay;
+      const buffer=samples.get(note.instrument);
+      const played=buffer?playSampleNote(note,when,buffer):playSynthNote(note,when);
+      pending.push(...played.nodes);
+      played.ended.onended=()=>{
+        remaining--;
+        if(remaining<=0)releaseVoice(pending);
+      };
+    }
     return true;
   }
 
@@ -118,7 +225,7 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     else if(state.muted)reason='muted';
     else if(state.contextState!=='running')reason='audio-not-running';
     else if(dropped)reason='voice-cap';
-    return {scheduled,dropped,truncated:plan.truncated,omitted:plan.omitted,reason};
+    return {scheduled,dropped,truncated:plan.truncated,omitted:plan.omitted,reason,sampleState:state.sampleState};
   }
 
   function onStateChange(fn){
@@ -126,7 +233,7 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     return ()=>stateListeners.delete(fn);
   }
 
-  return {start,resume,stop,play,playBurst,setVolume,setMuted,getState,onStateChange,ensure};
+  return {start,resume,stop,play,playBurst,setVolume,setMuted,getState,onStateChange,ensure,loadSamples};
 }
 
 export function playbackSummary(plan,audioResult){
@@ -135,6 +242,8 @@ export function playbackSummary(plan,audioResult){
   else if(audioResult.reason==='muted')parts.push('muted');
   else if(audioResult.reason==='audio-not-running')parts.push('enable sound to hear notes');
   else if(audioResult.reason==='voice-cap')parts.push(`${audioResult.dropped} dropped at voice cap`);
+  if(audioResult.sampleState==='loading'||audioResult.sampleState==='idle')parts.push('samples loading, synth fallback');
+  else if(audioResult.sampleState==='fallback')parts.push('synth fallback');
   return parts.join(', ');
 }
 
