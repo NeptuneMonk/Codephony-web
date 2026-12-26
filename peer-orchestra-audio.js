@@ -1157,8 +1157,12 @@ export function enqueuePayloadFrame(queue,frame){
 function trimStripedBeatQueue(items){
   let next=items;
   while(next.length>STRIPED_BEAT_QUEUE_CAP){
-    const oldestSeq=next[0]?.frame?.seq;
-    const remaining=next.filter(item=>item.frame?.seq!==oldestSeq);
+    let dropSeq=next[0]?.frame?.seq;
+    if(next[0]?.beatIndex>0){
+      const candidate=next.find((item)=>item.beatIndex===0);
+      if(candidate)dropSeq=candidate.frame?.seq;
+    }
+    const remaining=next.filter(item=>item.frame?.seq!==dropSeq);
     if(!remaining.length)break;
     next=remaining;
   }
