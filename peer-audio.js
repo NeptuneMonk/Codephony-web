@@ -1,11 +1,13 @@
 import {DEFAULT_VOICE_CAP} from './peer-counter-engine.js';
 import {
   INSTRUMENTS,MANIFEST_URL,LOWPASS_HZ,REVERB_DRY,REVERB_WET,
+  BASS_BEACON,PEER_VOICE_GAIN,MIX_HEADROOM,LIMITER_THRESHOLD_DB,
   planEvent,createHallImpulse
 } from './peer-orchestra-audio.js';
 
 export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
   let ctx=null,master=null,limiter=null,filter=null,dry=null,wet=null,convolver=null;
+  let bassBus=null,peerBus=null,mixHeadroom=null;
   let volume=0.8,muted=false,voices=0,active=false;
   let samples=new Map(),sampleState='idle',sampleError=null,loadPromise=null;
   const stateListeners=new Set();
@@ -23,7 +25,7 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
   function buildGraph(audio){
     master=audio.createGain();
     limiter=audio.createDynamicsCompressor();
-    limiter.threshold.value=-3;
+    limiter.threshold.value=LIMITER_THRESHOLD_DB;
     limiter.knee.value=0;
     limiter.ratio.value=20;
     limiter.attack.value=0.003;
@@ -32,19 +34,32 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     filter.type='lowpass';
     filter.frequency.value=LOWPASS_HZ;
     filter.Q.value=0.7;
+    bassBus=audio.createGain();
+    peerBus=audio.createGain();
+    mixHeadroom=audio.createGain();
+    bassBus.gain.value=1;
+    peerBus.gain.value=PEER_VOICE_GAIN;
+    mixHeadroom.gain.value=MIX_HEADROOM;
     dry=audio.createGain();
     wet=audio.createGain();
     dry.gain.value=REVERB_DRY;
     wet.gain.value=REVERB_WET;
     convolver=audio.createConvolver();
     convolver.buffer=createHallImpulse(audio);
+    bassBus.connect(filter);
+    peerBus.connect(filter);
     filter.connect(dry);
     filter.connect(convolver);
     convolver.connect(wet);
-    dry.connect(master);
-    wet.connect(master);
+    dry.connect(mixHeadroom);
+    wet.connect(mixHeadroom);
+    mixHeadroom.connect(master);
     master.connect(limiter);
     limiter.connect(audio.destination);
+  }
+
+  function mixDestination(note){
+    return note?.instrument===BASS_BEACON.instrument?bassBus:peerBus;
   }
 
   function ensure(){
@@ -144,6 +159,7 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
       ctx.removeEventListener?.('statechange',notify);
     }
     ctx=null;master=null;limiter=null;filter=null;dry=null;wet=null;convolver=null;
+    bassBus=null;peerBus=null;mixHeadroom=null;
     notify();
   }
 
@@ -180,7 +196,7 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     gain.gain.exponentialRampToValueAtTime(0.0001,when+note.duration);
     osc.connect(gain);
     gain.connect(pan);
-    pan.connect(filter);
+    pan.connect(mixDestination(note));
     osc.start(when);
     osc.stop(when+note.duration+0.03);
     playing.add(osc);
@@ -200,7 +216,7 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     gain.gain.exponentialRampToValueAtTime(0.0001,when+playDur);
     src.connect(gain);
     gain.connect(pan);
-    pan.connect(filter);
+    pan.connect(mixDestination(note));
     src.start(when);
     src.stop(when+playDur+0.02);
     playing.add(src);

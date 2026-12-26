@@ -2638,7 +2638,13 @@
     "lowpassHz": 6200,
     "reverbWet": 0.18,
     "reverbDry": 0.82,
+    "BASS_GAIN": 2,
+    "PEER_VOICE_GAIN": 1,
+    "MIX_HEADROOM": 0.92,
+    "DEFAULT_MASTER_VOLUME": 0.8,
+    "LIMITER_THRESHOLD_DB": -3,
     "registerGain": "lows below MIDI 55 and highs above MIDI 76 receive a small Fletcher-Munson lift",
+    "bassMix": "Chain-ID contrabass plays at twice the previous linear gain (+6 dB) relative to peer voices. Mix headroom keeps the master limiter clean on phone speakers.",
     "separation": "Peer voices stay at MIDI 62-91 (about 293-1575 Hz). The chain-id bass stays at MIDI 45-57 (about 110-220 Hz)."
   },
   "silenceRule": "Peer instruments stay silent unless real /sync-frames payloads or /peers byte deltas exist. The Chain-ID bass loops only while the live feed is connected to at least one peer and audio is unmuted and running. Disconnect, idle 0-peer, stop, mute, and suspend schedule zero bass notes.",

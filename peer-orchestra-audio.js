@@ -14,6 +14,15 @@ export const VELOCITY_MAX=0.205;
 export const LOWPASS_HZ=6200;
 export const REVERB_WET=0.18;
 export const REVERB_DRY=0.82;
+export const BASS_GAIN=2;
+export const PEER_VOICE_GAIN=1;
+export const MIX_HEADROOM=0.92;
+export const DEFAULT_MASTER_VOLUME=0.8;
+export const LIMITER_THRESHOLD_DB=-3;
+export const LIMITER_THRESHOLD_LINEAR=Math.pow(10,LIMITER_THRESHOLD_DB/20);
+export const MAX_SAFE_BASS_NOTE_GAIN=0.5;
+export const MAX_SAFE_BASS_CHORD_GAIN=0.92;
+export const MAX_SAFE_LIMITER_INPUT=0.70;
 export const MAX_PEER_VOICES=8;
 export const PEER_MIN_MIDI=62;
 export const PEER_MAX_MIDI=91;
@@ -423,6 +432,29 @@ export function playbackRateFor(targetMidi,instrumentId){
   return Math.pow(2,(targetMidi-inst.rootMidi)/12);
 }
 
+export function mixGainForInstrument(instrument){
+  return instrument===BASS_BEACON.instrument?BASS_GAIN:PEER_VOICE_GAIN;
+}
+
+export function previousBassNoteGain(velocity,midi){
+  return velocity*registerGain(midi);
+}
+
+export function bassChordGain(notes){
+  return (Array.isArray(notes)?notes:[]).reduce((sum,note)=>sum+(Number(note?.gain)||0),0);
+}
+
+export function estimateLimiterInputPeak({
+  bassNotes=[],
+  peerNotes=[],
+  masterVolume=DEFAULT_MASTER_VOLUME
+}={}){
+  const bass=bassChordGain(bassNotes);
+  const peers=bassChordGain(peerNotes);
+  const volume=Math.max(0,Math.min(1,Number(masterVolume)||0));
+  return (bass+peers)*MIX_HEADROOM*volume;
+}
+
 function decorateNote(note,instrument,pan,velocity){
   const midi=note.midi;
   return {
@@ -433,7 +465,7 @@ function decorateNote(note,instrument,pan,velocity){
     playbackRate:playbackRateFor(midi,instrument),
     delay:note.delay,
     duration:note.duration,
-    gain:velocity*registerGain(midi),
+    gain:velocity*registerGain(midi)*mixGainForInstrument(instrument),
     pan
   };
 }
@@ -916,7 +948,13 @@ export function codebookDocument(){
       lowpassHz:LOWPASS_HZ,
       reverbWet:REVERB_WET,
       reverbDry:REVERB_DRY,
+      BASS_GAIN,
+      PEER_VOICE_GAIN,
+      MIX_HEADROOM,
+      DEFAULT_MASTER_VOLUME,
+      LIMITER_THRESHOLD_DB,
       registerGain:'lows below MIDI 55 and highs above MIDI 76 receive a small Fletcher-Munson lift',
+      bassMix:'Chain-ID contrabass plays at twice the previous linear gain (+6 dB) relative to peer voices. Mix headroom keeps the master limiter clean on phone speakers.',
       separation:'Peer voices stay at MIDI 62-91 (about 293-1575 Hz). The chain-id bass stays at MIDI 45-57 (about 110-220 Hz).'
     },
     silenceRule:'Peer instruments stay silent unless real /sync-frames payloads or /peers byte deltas exist. The Chain-ID bass loops only while the live feed is connected to at least one peer and audio is unmuted and running. Disconnect, idle 0-peer, stop, mute, and suspend schedule zero bass notes.',
