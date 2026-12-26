@@ -8,6 +8,7 @@ import {
   createVoiceSlotMap,bassLoopGate,planChainBeaconStep,nextBeaconIndex,
   deriveSyncFramesUrl,validateSyncFrames,createPayloadQueue,enqueuePayloadFrame,
   dequeuePayloadNotes,payloadQueueSize,formatPayloadReadout,PAYLOAD_STEP_SEC,
+  ensembleForPeer,
 } from './peer-orchestra-audio.js';
 
 const endpoint=document.querySelector('#endpoint');
@@ -104,16 +105,17 @@ function renderRoster(rows=[],events=[]){
   rosterEmpty.hidden=true;
   for(const row of rows){
     const voice=voiceByPeer.get(row.id);
+    const ensemble=ensembleForPeer(row.id,slotMap);
     const li=document.createElement('li');
     li.className='peer-card';
     const title=document.createElement('strong');
     title.textContent=`Peer ${row.id}`;
     const badgeEl=document.createElement('span');
     badgeEl.className='instrument-badge';
-    badgeEl.textContent=voice?voice.instrument:'unassigned';
+    badgeEl.textContent=ensemble.name;
     const meta=document.createElement('span');
     meta.className='peer-meta';
-    meta.textContent=voice?`${voice.register} · pan ${voice.pan.toFixed(2)}`:'beyond 8-voice limit';
+    meta.textContent=voice?`${ensemble.groove} · slot ${ensemble.slot}`:`${ensemble.name} · peer_id % 8`;
     const activity=document.createElement('span');
     activity.className='peer-activity';
     activity.textContent=lastActivity.get(row.id)||'Listening';
@@ -264,7 +266,7 @@ function schedulePayloadStream(){
     return;
   }
   if(payloadQueueSize(payloadQueue)>0){
-    const drained=dequeuePayloadNotes(payloadQueue);
+    const drained=dequeuePayloadNotes(payloadQueue,slotMap);
     if(!drained.silent)audio.playNotes(drained.notes);
     renderPayload(drained.active);
     if(drained.active){
@@ -323,9 +325,13 @@ async function poll(){
     }else if(result.baseline){
       status.textContent='Connected. Silent baseline captured; listening for new activity.';
     }else if(result.events.length){
-      const peerOnly={...plan,bass:{silent:true,notes:[]},silent:plan.peerPlans.length===0};
-      const audioResult=audio.playBurst(peerOnly);
-      status.textContent=`${result.events.length} observed counter increases (${playbackSummary(plan,audioResult)})`;
+      if(syncFramesAvailable){
+        status.textContent=`${result.events.length} observed counter increases (payload orchestra active)`;
+      }else{
+        const peerOnly={...plan,bass:{silent:true,notes:[]},silent:plan.peerPlans.length===0};
+        const audioResult=audio.playBurst(peerOnly);
+        status.textContent=`${result.events.length} observed counter increases (${playbackSummary(plan,audioResult)})`;
+      }
     }else if(result.resets){
       status.textContent=`Connected. ${result.resets} peer counter reset${result.resets===1?'':'s'} re-baselined silently.`;
     }else{

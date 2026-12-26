@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "license": "CC0-1.0",
   "sampleLibrary": "Versilian Studios VSCO 2 Community Edition",
   "upstream": "https://github.com/sgossner/VSCO-2-CE",
@@ -1198,15 +1198,15 @@
         "lane": 0,
         "instrument": "viola",
         "pan": -0.65,
-        "role": "bowed string swell",
+        "role": "bowed string lead",
         "onsetSec": 0,
         "noteA": {
           "delaySec": 0,
-          "durationSec": 0.28
+          "durationSec": 0.48
         },
         "noteB": {
-          "delaySec": 0.28,
-          "durationSec": 0.3
+          "delaySec": 0.25,
+          "durationSec": 0.5
         },
         "alphabet": [
           62,
@@ -1223,15 +1223,15 @@
         "lane": 1,
         "instrument": "violin",
         "pan": -0.45,
-        "role": "lyrical upper string",
-        "onsetSec": 0.075,
+        "role": "lyrical upper string lead",
+        "onsetSec": 0.07,
         "noteA": {
-          "delaySec": 0.075,
-          "durationSec": 0.25
+          "delaySec": 0.07,
+          "durationSec": 0.46
         },
         "noteB": {
-          "delaySec": 0.325,
-          "durationSec": 0.26
+          "delaySec": 0.31,
+          "durationSec": 0.48
         },
         "alphabet": [
           62,
@@ -1248,15 +1248,15 @@
         "lane": 2,
         "instrument": "harp",
         "pan": -0.25,
-        "role": "rippling plucked arpeggio",
-        "onsetSec": 0.15,
+        "role": "rippling harp lead",
+        "onsetSec": 0.14,
         "noteA": {
-          "delaySec": 0.15,
-          "durationSec": 0.22
+          "delaySec": 0.14,
+          "durationSec": 0.44
         },
         "noteB": {
-          "delaySec": 0.27,
-          "durationSec": 0.24
+          "delaySec": 0.28,
+          "durationSec": 0.46
         },
         "alphabet": [
           62,
@@ -1273,15 +1273,15 @@
         "lane": 3,
         "instrument": "clarinet",
         "pan": 0.1,
-        "role": "warm woodwind call",
-        "onsetSec": 0.18,
+        "role": "soft woodwind support",
+        "onsetSec": 0.22,
         "noteA": {
-          "delaySec": 0.18,
-          "durationSec": 0.18
+          "delaySec": 0.22,
+          "durationSec": 0.32
         },
         "noteB": {
-          "delaySec": 0.36,
-          "durationSec": 0.2
+          "delaySec": 0.4,
+          "durationSec": 0.34
         },
         "alphabet": [
           69,
@@ -1298,15 +1298,15 @@
         "lane": 4,
         "instrument": "oboe",
         "pan": -0.1,
-        "role": "expressive mid-woodwind answer",
-        "onsetSec": 0.26,
+        "role": "soft mid-woodwind support",
+        "onsetSec": 0.3,
         "noteA": {
-          "delaySec": 0.26,
-          "durationSec": 0.16
+          "delaySec": 0.3,
+          "durationSec": 0.36
         },
         "noteB": {
-          "delaySec": 0.42,
-          "durationSec": 0.18
+          "delaySec": 0.46,
+          "durationSec": 0.38
         },
         "alphabet": [
           69,
@@ -1323,15 +1323,15 @@
         "lane": 5,
         "instrument": "flute",
         "pan": 0.25,
-        "role": "airy upper woodwind",
-        "onsetSec": 0.34,
+        "role": "soft upper woodwind support",
+        "onsetSec": 0.37,
         "noteA": {
-          "delaySec": 0.34,
-          "durationSec": 0.14
+          "delaySec": 0.37,
+          "durationSec": 0.34
         },
         "noteB": {
-          "delaySec": 0.48,
-          "durationSec": 0.16
+          "delaySec": 0.5,
+          "durationSec": 0.36
         },
         "alphabet": [
           74,
@@ -1348,15 +1348,15 @@
         "lane": 6,
         "instrument": "trumpet",
         "pan": 0.45,
-        "role": "crisp backbeat brass",
-        "onsetSec": 0.3,
+        "role": "soft brass support",
+        "onsetSec": 0.44,
         "noteA": {
-          "delaySec": 0.3,
-          "durationSec": 0.13
+          "delaySec": 0.44,
+          "durationSec": 0.34
         },
         "noteB": {
-          "delaySec": 0.43,
-          "durationSec": 0.15
+          "delaySec": 0.54,
+          "durationSec": 0.36
         },
         "alphabet": [
           69,
@@ -1373,15 +1373,15 @@
         "lane": 7,
         "instrument": "piccolo",
         "pan": 0.65,
-        "role": "light sparkling motif",
-        "onsetSec": 0.42,
+        "role": "soft sparkle support",
+        "onsetSec": 0.51,
         "noteA": {
-          "delaySec": 0.42,
-          "durationSec": 0.09
+          "delaySec": 0.51,
+          "durationSec": 0.22
         },
         "noteB": {
-          "delaySec": 0.51,
-          "durationSec": 0.11
+          "delaySec": 0.58,
+          "durationSec": 0.24
         },
         "alphabet": [
           81,
@@ -1775,186 +1775,1392 @@
     "stepSec": 0.6,
     "bitsPerSec": 80,
     "harpMaxNoteDurationSec": 0.5,
+    "clarinetMaxNoteDurationSec": 0.36,
+    "clarinetSampleDurationSec": 0.42,
     "voiceGain": 1,
     "laneGain": 0.35355339059327373,
     "limiterGain": 0.4,
     "stripedPeerGain": 0.1414213562373095,
-    "piccoloRelativeGain": 0.74,
+    "instrumentBalance": {
+      "viola": 1.3,
+      "violin": 1.56,
+      "harp": 1.22,
+      "trumpet": 0.75,
+      "oboe": 1.28,
+      "clarinet": 0.4,
+      "flute": 1.3,
+      "piccolo": 2.2,
+      "contrabass": 2
+    },
+    "sampleRms": {
+      "viola": 0.1289,
+      "violin": 0.0928,
+      "harp": 0.1619,
+      "trumpet": 0.1416,
+      "oboe": 0.1045,
+      "clarinet": 0.1405,
+      "flute": 0.1298,
+      "piccolo": 0.0617
+    },
+    "sampleOffsets": {
+      "viola": 0.3,
+      "violin": 0.24,
+      "harp": 0,
+      "trumpet": 0,
+      "oboe": 0,
+      "clarinet": 0,
+      "flute": 0,
+      "piccolo": 0,
+      "contrabass": 0
+    },
     "laneRoles": [
       {
         "lane": 0,
         "instrument": "viola",
-        "role": "bowed string swell",
+        "role": "bowed string lead",
         "onsetSec": 0,
+        "pan": -0.78,
         "noteA": {
           "delaySec": 0,
-          "durationSec": 0.28
+          "durationSec": 0.48
         },
         "noteB": {
-          "delaySec": 0.28,
-          "durationSec": 0.3
+          "delaySec": 0.25,
+          "durationSec": 0.5
         }
       },
       {
         "lane": 1,
         "instrument": "violin",
-        "role": "lyrical upper string",
-        "onsetSec": 0.075,
+        "role": "lyrical upper string lead",
+        "onsetSec": 0.07,
+        "pan": -0.54,
         "noteA": {
-          "delaySec": 0.075,
-          "durationSec": 0.25
+          "delaySec": 0.07,
+          "durationSec": 0.46
         },
         "noteB": {
-          "delaySec": 0.325,
-          "durationSec": 0.26
+          "delaySec": 0.31,
+          "durationSec": 0.48
         }
       },
       {
         "lane": 2,
         "instrument": "harp",
-        "role": "rippling plucked arpeggio",
-        "onsetSec": 0.15,
+        "role": "rippling harp lead",
+        "onsetSec": 0.14,
+        "pan": -0.3,
         "noteA": {
-          "delaySec": 0.15,
-          "durationSec": 0.22
+          "delaySec": 0.14,
+          "durationSec": 0.44
         },
         "noteB": {
-          "delaySec": 0.27,
-          "durationSec": 0.24
+          "delaySec": 0.28,
+          "durationSec": 0.46
         }
       },
       {
         "lane": 3,
         "instrument": "clarinet",
-        "role": "warm woodwind call",
-        "onsetSec": 0.18,
+        "role": "soft woodwind support",
+        "onsetSec": 0.22,
+        "pan": 0.12,
         "noteA": {
-          "delaySec": 0.18,
-          "durationSec": 0.18
+          "delaySec": 0.22,
+          "durationSec": 0.32
         },
         "noteB": {
-          "delaySec": 0.36,
-          "durationSec": 0.2
+          "delaySec": 0.4,
+          "durationSec": 0.34
         }
       },
       {
         "lane": 4,
         "instrument": "oboe",
-        "role": "expressive mid-woodwind answer",
-        "onsetSec": 0.26,
+        "role": "soft mid-woodwind support",
+        "onsetSec": 0.3,
+        "pan": -0.08,
         "noteA": {
-          "delaySec": 0.26,
-          "durationSec": 0.16
+          "delaySec": 0.3,
+          "durationSec": 0.36
         },
         "noteB": {
-          "delaySec": 0.42,
-          "durationSec": 0.18
+          "delaySec": 0.46,
+          "durationSec": 0.38
         }
       },
       {
         "lane": 5,
         "instrument": "flute",
-        "role": "airy upper woodwind",
-        "onsetSec": 0.34,
+        "role": "soft upper woodwind support",
+        "onsetSec": 0.37,
+        "pan": 0.28,
         "noteA": {
-          "delaySec": 0.34,
-          "durationSec": 0.14
+          "delaySec": 0.37,
+          "durationSec": 0.34
         },
         "noteB": {
-          "delaySec": 0.48,
-          "durationSec": 0.16
+          "delaySec": 0.5,
+          "durationSec": 0.36
         }
       },
       {
         "lane": 6,
         "instrument": "trumpet",
-        "role": "crisp backbeat brass",
-        "onsetSec": 0.3,
+        "role": "soft brass support",
+        "onsetSec": 0.44,
+        "pan": 0.5,
         "noteA": {
-          "delaySec": 0.3,
-          "durationSec": 0.13
+          "delaySec": 0.44,
+          "durationSec": 0.34
         },
         "noteB": {
-          "delaySec": 0.43,
-          "durationSec": 0.15
+          "delaySec": 0.54,
+          "durationSec": 0.36
         }
       },
       {
         "lane": 7,
         "instrument": "piccolo",
-        "role": "light sparkling motif",
-        "onsetSec": 0.42,
+        "role": "soft sparkle support",
+        "onsetSec": 0.51,
+        "pan": 0.72,
         "noteA": {
-          "delaySec": 0.42,
-          "durationSec": 0.09
+          "delaySec": 0.51,
+          "durationSec": 0.22
         },
         "noteB": {
-          "delaySec": 0.51,
-          "durationSec": 0.11
+          "delaySec": 0.58,
+          "durationSec": 0.24
         }
       }
     ],
+    "ensembles": [
+      {
+        "slot": 0,
+        "name": "Strings & Harp",
+        "groove": "flowing legato onset groove",
+        "leads": [
+          "viola",
+          "violin",
+          "harp"
+        ],
+        "foregroundGain": 1.35,
+        "backgroundGain": 0.35,
+        "normalize": 0.840774,
+        "laneGains": {
+          "viola": 1.1350447998030082,
+          "violin": 1.1350447998030082,
+          "harp": 1.1350447998030082,
+          "clarinet": 0.2942708740230021,
+          "oboe": 0.2942708740230021,
+          "flute": 0.2942708740230021,
+          "trumpet": 0.2942708740230021,
+          "piccolo": 0.2942708740230021
+        },
+        "lanes": [
+          {
+            "lane": 0,
+            "instrument": "viola",
+            "role": "bowed string lead",
+            "onsetSec": 0,
+            "pan": -0.78,
+            "noteA": {
+              "delaySec": 0,
+              "durationSec": 0.48
+            },
+            "noteB": {
+              "delaySec": 0.25,
+              "durationSec": 0.5
+            }
+          },
+          {
+            "lane": 1,
+            "instrument": "violin",
+            "role": "lyrical upper string lead",
+            "onsetSec": 0.07,
+            "pan": -0.54,
+            "noteA": {
+              "delaySec": 0.07,
+              "durationSec": 0.46
+            },
+            "noteB": {
+              "delaySec": 0.31,
+              "durationSec": 0.48
+            }
+          },
+          {
+            "lane": 2,
+            "instrument": "harp",
+            "role": "rippling harp lead",
+            "onsetSec": 0.14,
+            "pan": -0.3,
+            "noteA": {
+              "delaySec": 0.14,
+              "durationSec": 0.44
+            },
+            "noteB": {
+              "delaySec": 0.28,
+              "durationSec": 0.46
+            }
+          },
+          {
+            "lane": 3,
+            "instrument": "clarinet",
+            "role": "soft woodwind support",
+            "onsetSec": 0.22,
+            "pan": 0.12,
+            "noteA": {
+              "delaySec": 0.22,
+              "durationSec": 0.32
+            },
+            "noteB": {
+              "delaySec": 0.4,
+              "durationSec": 0.34
+            }
+          },
+          {
+            "lane": 4,
+            "instrument": "oboe",
+            "role": "soft mid-woodwind support",
+            "onsetSec": 0.3,
+            "pan": -0.08,
+            "noteA": {
+              "delaySec": 0.3,
+              "durationSec": 0.36
+            },
+            "noteB": {
+              "delaySec": 0.46,
+              "durationSec": 0.38
+            }
+          },
+          {
+            "lane": 5,
+            "instrument": "flute",
+            "role": "soft upper woodwind support",
+            "onsetSec": 0.37,
+            "pan": 0.28,
+            "noteA": {
+              "delaySec": 0.37,
+              "durationSec": 0.34
+            },
+            "noteB": {
+              "delaySec": 0.5,
+              "durationSec": 0.36
+            }
+          },
+          {
+            "lane": 6,
+            "instrument": "trumpet",
+            "role": "soft brass support",
+            "onsetSec": 0.44,
+            "pan": 0.5,
+            "noteA": {
+              "delaySec": 0.44,
+              "durationSec": 0.34
+            },
+            "noteB": {
+              "delaySec": 0.54,
+              "durationSec": 0.36
+            }
+          },
+          {
+            "lane": 7,
+            "instrument": "piccolo",
+            "role": "soft sparkle support",
+            "onsetSec": 0.51,
+            "pan": 0.72,
+            "noteA": {
+              "delaySec": 0.51,
+              "durationSec": 0.22
+            },
+            "noteB": {
+              "delaySec": 0.58,
+              "durationSec": 0.24
+            }
+          }
+        ]
+      },
+      {
+        "slot": 1,
+        "name": "Woodwind Choir",
+        "groove": "lyrical interlocking woodwind groove",
+        "leads": [
+          "flute",
+          "oboe",
+          "clarinet"
+        ],
+        "foregroundGain": 1.35,
+        "backgroundGain": 0.35,
+        "normalize": 1.018839,
+        "laneGains": {
+          "viola": 0.35659363869885763,
+          "violin": 0.35659363869885763,
+          "harp": 0.35659363869885763,
+          "clarinet": 1.3754326064098796,
+          "oboe": 1.3754326064098796,
+          "flute": 1.3754326064098796,
+          "trumpet": 0.35659363869885763,
+          "piccolo": 0.35659363869885763
+        },
+        "lanes": [
+          {
+            "lane": 0,
+            "instrument": "viola",
+            "role": "soft string support",
+            "onsetSec": 0.18,
+            "pan": -0.62,
+            "noteA": {
+              "delaySec": 0.18,
+              "durationSec": 0.46
+            },
+            "noteB": {
+              "delaySec": 0.4,
+              "durationSec": 0.48
+            }
+          },
+          {
+            "lane": 1,
+            "instrument": "violin",
+            "role": "soft upper string support",
+            "onsetSec": 0.25,
+            "pan": -0.42,
+            "noteA": {
+              "delaySec": 0.25,
+              "durationSec": 0.44
+            },
+            "noteB": {
+              "delaySec": 0.45,
+              "durationSec": 0.46
+            }
+          },
+          {
+            "lane": 2,
+            "instrument": "harp",
+            "role": "soft harp support",
+            "onsetSec": 0.32,
+            "pan": -0.22,
+            "noteA": {
+              "delaySec": 0.32,
+              "durationSec": 0.42
+            },
+            "noteB": {
+              "delaySec": 0.43,
+              "durationSec": 0.44
+            }
+          },
+          {
+            "lane": 3,
+            "instrument": "clarinet",
+            "role": "woodwind choir lead",
+            "onsetSec": 0.11,
+            "pan": 0.08,
+            "noteA": {
+              "delaySec": 0.11,
+              "durationSec": 0.33
+            },
+            "noteB": {
+              "delaySec": 0.28,
+              "durationSec": 0.34
+            }
+          },
+          {
+            "lane": 4,
+            "instrument": "oboe",
+            "role": "woodwind choir lead",
+            "onsetSec": 0.055,
+            "pan": -0.12,
+            "noteA": {
+              "delaySec": 0.055,
+              "durationSec": 0.4
+            },
+            "noteB": {
+              "delaySec": 0.25,
+              "durationSec": 0.42
+            }
+          },
+          {
+            "lane": 5,
+            "instrument": "flute",
+            "role": "woodwind choir lead",
+            "onsetSec": 0,
+            "pan": 0.22,
+            "noteA": {
+              "delaySec": 0,
+              "durationSec": 0.38
+            },
+            "noteB": {
+              "delaySec": 0.2,
+              "durationSec": 0.4
+            }
+          },
+          {
+            "lane": 6,
+            "instrument": "trumpet",
+            "role": "soft brass support",
+            "onsetSec": 0.39,
+            "pan": 0.42,
+            "noteA": {
+              "delaySec": 0.39,
+              "durationSec": 0.34
+            },
+            "noteB": {
+              "delaySec": 0.52,
+              "durationSec": 0.36
+            }
+          },
+          {
+            "lane": 7,
+            "instrument": "piccolo",
+            "role": "soft sparkle support",
+            "onsetSec": 0.46,
+            "pan": 0.62,
+            "noteA": {
+              "delaySec": 0.46,
+              "durationSec": 0.22
+            },
+            "noteB": {
+              "delaySec": 0.56,
+              "durationSec": 0.24
+            }
+          }
+        ]
+      },
+      {
+        "slot": 2,
+        "name": "Brass & Strings",
+        "groove": "crisp syncopated backbeat groove",
+        "leads": [
+          "trumpet",
+          "viola",
+          "violin"
+        ],
+        "foregroundGain": 1.35,
+        "backgroundGain": 0.35,
+        "normalize": 0.906148,
+        "laneGains": {
+          "viola": 1.2232999622516538,
+          "violin": 1.2232999622516538,
+          "harp": 0.31715184206524355,
+          "clarinet": 0.31715184206524355,
+          "oboe": 0.31715184206524355,
+          "flute": 0.31715184206524355,
+          "trumpet": 1.2232999622516538,
+          "piccolo": 0.31715184206524355
+        },
+        "lanes": [
+          {
+            "lane": 0,
+            "instrument": "viola",
+            "role": "bowed string lead",
+            "onsetSec": 0,
+            "pan": -0.74,
+            "noteA": {
+              "delaySec": 0,
+              "durationSec": 0.47
+            },
+            "noteB": {
+              "delaySec": 0.24,
+              "durationSec": 0.49
+            }
+          },
+          {
+            "lane": 1,
+            "instrument": "violin",
+            "role": "upper string lead",
+            "onsetSec": 0.08,
+            "pan": -0.5,
+            "noteA": {
+              "delaySec": 0.08,
+              "durationSec": 0.45
+            },
+            "noteB": {
+              "delaySec": 0.3,
+              "durationSec": 0.47
+            }
+          },
+          {
+            "lane": 2,
+            "instrument": "harp",
+            "role": "soft harp support",
+            "onsetSec": 0.15,
+            "pan": -0.26,
+            "noteA": {
+              "delaySec": 0.15,
+              "durationSec": 0.42
+            },
+            "noteB": {
+              "delaySec": 0.27,
+              "durationSec": 0.44
+            }
+          },
+          {
+            "lane": 3,
+            "instrument": "clarinet",
+            "role": "soft woodwind support",
+            "onsetSec": 0.22,
+            "pan": 0.1,
+            "noteA": {
+              "delaySec": 0.22,
+              "durationSec": 0.32
+            },
+            "noteB": {
+              "delaySec": 0.39,
+              "durationSec": 0.34
+            }
+          },
+          {
+            "lane": 4,
+            "instrument": "oboe",
+            "role": "soft mid-woodwind support",
+            "onsetSec": 0.37,
+            "pan": -0.06,
+            "noteA": {
+              "delaySec": 0.37,
+              "durationSec": 0.36
+            },
+            "noteB": {
+              "delaySec": 0.49,
+              "durationSec": 0.38
+            }
+          },
+          {
+            "lane": 5,
+            "instrument": "flute",
+            "role": "soft upper woodwind support",
+            "onsetSec": 0.44,
+            "pan": 0.26,
+            "noteA": {
+              "delaySec": 0.44,
+              "durationSec": 0.34
+            },
+            "noteB": {
+              "delaySec": 0.54,
+              "durationSec": 0.36
+            }
+          },
+          {
+            "lane": 6,
+            "instrument": "trumpet",
+            "role": "syncopated brass lead",
+            "onsetSec": 0.3,
+            "pan": 0.58,
+            "noteA": {
+              "delaySec": 0.3,
+              "durationSec": 0.35
+            },
+            "noteB": {
+              "delaySec": 0.43,
+              "durationSec": 0.36
+            }
+          },
+          {
+            "lane": 7,
+            "instrument": "piccolo",
+            "role": "soft sparkle support",
+            "onsetSec": 0.51,
+            "pan": 0.74,
+            "noteA": {
+              "delaySec": 0.51,
+              "durationSec": 0.21
+            },
+            "noteB": {
+              "delaySec": 0.575,
+              "durationSec": 0.23
+            }
+          }
+        ]
+      },
+      {
+        "slot": 3,
+        "name": "Harp & High Winds",
+        "groove": "sparkling cascading arpeggio groove",
+        "leads": [
+          "harp",
+          "flute",
+          "piccolo"
+        ],
+        "foregroundGain": 1.35,
+        "backgroundGain": 0.35,
+        "normalize": 0.720566,
+        "laneGains": {
+          "viola": 0.2521979314624419,
+          "violin": 0.2521979314624419,
+          "harp": 0.9727634499265617,
+          "clarinet": 0.2521979314624419,
+          "oboe": 0.2521979314624419,
+          "flute": 0.9727634499265617,
+          "trumpet": 0.2521979314624419,
+          "piccolo": 0.9727634499265617
+        },
+        "lanes": [
+          {
+            "lane": 0,
+            "instrument": "viola",
+            "role": "soft low string support",
+            "onsetSec": 0.23,
+            "pan": -0.6,
+            "noteA": {
+              "delaySec": 0.23,
+              "durationSec": 0.45
+            },
+            "noteB": {
+              "delaySec": 0.43,
+              "durationSec": 0.47
+            }
+          },
+          {
+            "lane": 1,
+            "instrument": "violin",
+            "role": "soft string support",
+            "onsetSec": 0.16,
+            "pan": -0.4,
+            "noteA": {
+              "delaySec": 0.16,
+              "durationSec": 0.43
+            },
+            "noteB": {
+              "delaySec": 0.36,
+              "durationSec": 0.45
+            }
+          },
+          {
+            "lane": 2,
+            "instrument": "harp",
+            "role": "cascading harp lead",
+            "onsetSec": 0,
+            "pan": -0.18,
+            "noteA": {
+              "delaySec": 0,
+              "durationSec": 0.45
+            },
+            "noteB": {
+              "delaySec": 0.18,
+              "durationSec": 0.47
+            }
+          },
+          {
+            "lane": 3,
+            "instrument": "clarinet",
+            "role": "soft reed support",
+            "onsetSec": 0.38,
+            "pan": 0.14,
+            "noteA": {
+              "delaySec": 0.38,
+              "durationSec": 0.32
+            },
+            "noteB": {
+              "delaySec": 0.5,
+              "durationSec": 0.34
+            }
+          },
+          {
+            "lane": 4,
+            "instrument": "oboe",
+            "role": "soft mid-woodwind support",
+            "onsetSec": 0.31,
+            "pan": -0.04,
+            "noteA": {
+              "delaySec": 0.31,
+              "durationSec": 0.36
+            },
+            "noteB": {
+              "delaySec": 0.46,
+              "durationSec": 0.38
+            }
+          },
+          {
+            "lane": 5,
+            "instrument": "flute",
+            "role": "high wind lead",
+            "onsetSec": 0.05,
+            "pan": 0.32,
+            "noteA": {
+              "delaySec": 0.05,
+              "durationSec": 0.38
+            },
+            "noteB": {
+              "delaySec": 0.22,
+              "durationSec": 0.4
+            }
+          },
+          {
+            "lane": 6,
+            "instrument": "trumpet",
+            "role": "soft brass support",
+            "onsetSec": 0.45,
+            "pan": 0.48,
+            "noteA": {
+              "delaySec": 0.45,
+              "durationSec": 0.33
+            },
+            "noteB": {
+              "delaySec": 0.545,
+              "durationSec": 0.35
+            }
+          },
+          {
+            "lane": 7,
+            "instrument": "piccolo",
+            "role": "sparkling piccolo lead",
+            "onsetSec": 0.1,
+            "pan": 0.7,
+            "noteA": {
+              "delaySec": 0.1,
+              "durationSec": 0.24
+            },
+            "noteB": {
+              "delaySec": 0.26,
+              "durationSec": 0.26
+            }
+          }
+        ]
+      },
+      {
+        "slot": 4,
+        "name": "Violin & Harp Concerto",
+        "groove": "singing lyrical groove",
+        "leads": [
+          "violin",
+          "harp",
+          "flute"
+        ],
+        "foregroundGain": 1.35,
+        "backgroundGain": 0.35,
+        "normalize": 0.840774,
+        "laneGains": {
+          "viola": 0.29427087402300217,
+          "violin": 1.1350447998030084,
+          "harp": 1.1350447998030084,
+          "clarinet": 0.29427087402300217,
+          "oboe": 0.29427087402300217,
+          "flute": 1.1350447998030084,
+          "trumpet": 0.29427087402300217,
+          "piccolo": 0.29427087402300217
+        },
+        "lanes": [
+          {
+            "lane": 0,
+            "instrument": "viola",
+            "role": "warm string bed",
+            "onsetSec": 0.26,
+            "pan": -0.7,
+            "noteA": {
+              "delaySec": 0.26,
+              "durationSec": 0.47
+            },
+            "noteB": {
+              "delaySec": 0.46,
+              "durationSec": 0.49
+            }
+          },
+          {
+            "lane": 1,
+            "instrument": "violin",
+            "role": "concerto violin lead",
+            "onsetSec": 0,
+            "pan": -0.48,
+            "noteA": {
+              "delaySec": 0,
+              "durationSec": 0.5
+            },
+            "noteB": {
+              "delaySec": 0.26,
+              "durationSec": 0.52
+            }
+          },
+          {
+            "lane": 2,
+            "instrument": "harp",
+            "role": "concerto harp lead",
+            "onsetSec": 0.09,
+            "pan": -0.24,
+            "noteA": {
+              "delaySec": 0.09,
+              "durationSec": 0.45
+            },
+            "noteB": {
+              "delaySec": 0.25,
+              "durationSec": 0.47
+            }
+          },
+          {
+            "lane": 3,
+            "instrument": "clarinet",
+            "role": "soft woodwind support",
+            "onsetSec": 0.4,
+            "pan": 0.1,
+            "noteA": {
+              "delaySec": 0.4,
+              "durationSec": 0.32
+            },
+            "noteB": {
+              "delaySec": 0.52,
+              "durationSec": 0.34
+            }
+          },
+          {
+            "lane": 4,
+            "instrument": "oboe",
+            "role": "soft mid-woodwind support",
+            "onsetSec": 0.33,
+            "pan": -0.08,
+            "noteA": {
+              "delaySec": 0.33,
+              "durationSec": 0.37
+            },
+            "noteB": {
+              "delaySec": 0.48,
+              "durationSec": 0.39
+            }
+          },
+          {
+            "lane": 5,
+            "instrument": "flute",
+            "role": "concerto flute lead",
+            "onsetSec": 0.18,
+            "pan": 0.3,
+            "noteA": {
+              "delaySec": 0.18,
+              "durationSec": 0.4
+            },
+            "noteB": {
+              "delaySec": 0.36,
+              "durationSec": 0.42
+            }
+          },
+          {
+            "lane": 6,
+            "instrument": "trumpet",
+            "role": "soft brass support",
+            "onsetSec": 0.46,
+            "pan": 0.46,
+            "noteA": {
+              "delaySec": 0.46,
+              "durationSec": 0.34
+            },
+            "noteB": {
+              "delaySec": 0.55,
+              "durationSec": 0.36
+            }
+          },
+          {
+            "lane": 7,
+            "instrument": "piccolo",
+            "role": "soft sparkle support",
+            "onsetSec": 0.52,
+            "pan": 0.68,
+            "noteA": {
+              "delaySec": 0.52,
+              "durationSec": 0.22
+            },
+            "noteB": {
+              "delaySec": 0.58,
+              "durationSec": 0.24
+            }
+          }
+        ]
+      },
+      {
+        "slot": 5,
+        "name": "Pastoral Oboe & Viola",
+        "groove": "gentle swaying groove",
+        "leads": [
+          "oboe",
+          "viola",
+          "clarinet"
+        ],
+        "foregroundGain": 1.35,
+        "backgroundGain": 0.35,
+        "normalize": 1.018839,
+        "laneGains": {
+          "viola": 1.3754326064098796,
+          "violin": 0.35659363869885763,
+          "harp": 0.35659363869885763,
+          "clarinet": 1.3754326064098796,
+          "oboe": 1.3754326064098796,
+          "flute": 0.35659363869885763,
+          "trumpet": 0.35659363869885763,
+          "piccolo": 0.35659363869885763
+        },
+        "lanes": [
+          {
+            "lane": 0,
+            "instrument": "viola",
+            "role": "pastoral viola lead",
+            "onsetSec": 0.085,
+            "pan": -0.72,
+            "noteA": {
+              "delaySec": 0.085,
+              "durationSec": 0.49
+            },
+            "noteB": {
+              "delaySec": 0.3,
+              "durationSec": 0.51
+            }
+          },
+          {
+            "lane": 1,
+            "instrument": "violin",
+            "role": "soft string support",
+            "onsetSec": 0.25,
+            "pan": -0.46,
+            "noteA": {
+              "delaySec": 0.25,
+              "durationSec": 0.45
+            },
+            "noteB": {
+              "delaySec": 0.45,
+              "durationSec": 0.47
+            }
+          },
+          {
+            "lane": 2,
+            "instrument": "harp",
+            "role": "soft harp support",
+            "onsetSec": 0.33,
+            "pan": -0.22,
+            "noteA": {
+              "delaySec": 0.33,
+              "durationSec": 0.43
+            },
+            "noteB": {
+              "delaySec": 0.45,
+              "durationSec": 0.45
+            }
+          },
+          {
+            "lane": 3,
+            "instrument": "clarinet",
+            "role": "pastoral clarinet lead",
+            "onsetSec": 0.17,
+            "pan": 0.12,
+            "noteA": {
+              "delaySec": 0.17,
+              "durationSec": 0.34
+            },
+            "noteB": {
+              "delaySec": 0.34,
+              "durationSec": 0.35
+            }
+          },
+          {
+            "lane": 4,
+            "instrument": "oboe",
+            "role": "pastoral oboe lead",
+            "onsetSec": 0,
+            "pan": -0.1,
+            "noteA": {
+              "delaySec": 0,
+              "durationSec": 0.42
+            },
+            "noteB": {
+              "delaySec": 0.22,
+              "durationSec": 0.44
+            }
+          },
+          {
+            "lane": 5,
+            "instrument": "flute",
+            "role": "soft high wind support",
+            "onsetSec": 0.4,
+            "pan": 0.24,
+            "noteA": {
+              "delaySec": 0.4,
+              "durationSec": 0.35
+            },
+            "noteB": {
+              "delaySec": 0.52,
+              "durationSec": 0.37
+            }
+          },
+          {
+            "lane": 6,
+            "instrument": "trumpet",
+            "role": "soft brass support",
+            "onsetSec": 0.465,
+            "pan": 0.44,
+            "noteA": {
+              "delaySec": 0.465,
+              "durationSec": 0.33
+            },
+            "noteB": {
+              "delaySec": 0.555,
+              "durationSec": 0.35
+            }
+          },
+          {
+            "lane": 7,
+            "instrument": "piccolo",
+            "role": "soft sparkle support",
+            "onsetSec": 0.53,
+            "pan": 0.66,
+            "noteA": {
+              "delaySec": 0.53,
+              "durationSec": 0.21
+            },
+            "noteB": {
+              "delaySec": 0.585,
+              "durationSec": 0.23
+            }
+          }
+        ]
+      },
+      {
+        "slot": 6,
+        "name": "Flute & Piccolo Scherzo",
+        "groove": "bright lively rhythmic groove",
+        "leads": [
+          "flute",
+          "piccolo",
+          "violin"
+        ],
+        "foregroundGain": 1.35,
+        "backgroundGain": 0.35,
+        "normalize": 0.685697,
+        "laneGains": {
+          "viola": 0.2399941013113504,
+          "violin": 0.9256915336294945,
+          "harp": 0.2399941013113504,
+          "clarinet": 0.2399941013113504,
+          "oboe": 0.2399941013113504,
+          "flute": 0.9256915336294945,
+          "trumpet": 0.2399941013113504,
+          "piccolo": 0.9256915336294945
+        },
+        "lanes": [
+          {
+            "lane": 0,
+            "instrument": "viola",
+            "role": "soft string support",
+            "onsetSec": 0.24,
+            "pan": -0.64,
+            "noteA": {
+              "delaySec": 0.24,
+              "durationSec": 0.44
+            },
+            "noteB": {
+              "delaySec": 0.43,
+              "durationSec": 0.46
+            }
+          },
+          {
+            "lane": 1,
+            "instrument": "violin",
+            "role": "scherzo violin lead",
+            "onsetSec": 0.1,
+            "pan": -0.44,
+            "noteA": {
+              "delaySec": 0.1,
+              "durationSec": 0.45
+            },
+            "noteB": {
+              "delaySec": 0.28,
+              "durationSec": 0.47
+            }
+          },
+          {
+            "lane": 2,
+            "instrument": "harp",
+            "role": "soft harp support",
+            "onsetSec": 0.17,
+            "pan": -0.2,
+            "noteA": {
+              "delaySec": 0.17,
+              "durationSec": 0.42
+            },
+            "noteB": {
+              "delaySec": 0.3,
+              "durationSec": 0.44
+            }
+          },
+          {
+            "lane": 3,
+            "instrument": "clarinet",
+            "role": "soft woodwind support",
+            "onsetSec": 0.39,
+            "pan": 0.08,
+            "noteA": {
+              "delaySec": 0.39,
+              "durationSec": 0.32
+            },
+            "noteB": {
+              "delaySec": 0.51,
+              "durationSec": 0.34
+            }
+          },
+          {
+            "lane": 4,
+            "instrument": "oboe",
+            "role": "soft mid-woodwind support",
+            "onsetSec": 0.32,
+            "pan": -0.08,
+            "noteA": {
+              "delaySec": 0.32,
+              "durationSec": 0.36
+            },
+            "noteB": {
+              "delaySec": 0.47,
+              "durationSec": 0.38
+            }
+          },
+          {
+            "lane": 5,
+            "instrument": "flute",
+            "role": "scherzo flute lead",
+            "onsetSec": 0,
+            "pan": 0.28,
+            "noteA": {
+              "delaySec": 0,
+              "durationSec": 0.38
+            },
+            "noteB": {
+              "delaySec": 0.19,
+              "durationSec": 0.4
+            }
+          },
+          {
+            "lane": 6,
+            "instrument": "trumpet",
+            "role": "soft brass support",
+            "onsetSec": 0.46,
+            "pan": 0.5,
+            "noteA": {
+              "delaySec": 0.46,
+              "durationSec": 0.33
+            },
+            "noteB": {
+              "delaySec": 0.55,
+              "durationSec": 0.35
+            }
+          },
+          {
+            "lane": 7,
+            "instrument": "piccolo",
+            "role": "scherzo piccolo lead",
+            "onsetSec": 0.045,
+            "pan": 0.76,
+            "noteA": {
+              "delaySec": 0.045,
+              "durationSec": 0.25
+            },
+            "noteB": {
+              "delaySec": 0.21,
+              "durationSec": 0.27
+            }
+          }
+        ]
+      },
+      {
+        "slot": 7,
+        "name": "Symphonic Tutti",
+        "groove": "grand staggered orchestral groove",
+        "leads": [
+          "trumpet",
+          "violin",
+          "viola",
+          "harp",
+          "flute"
+        ],
+        "foregroundGain": 1.15,
+        "backgroundGain": 0.5,
+        "normalize": 0.814449,
+        "laneGains": {
+          "viola": 0.936616825704501,
+          "violin": 0.936616825704501,
+          "harp": 0.936616825704501,
+          "clarinet": 0.40722470682804396,
+          "oboe": 0.40722470682804396,
+          "flute": 0.936616825704501,
+          "trumpet": 0.936616825704501,
+          "piccolo": 0.40722470682804396
+        },
+        "lanes": [
+          {
+            "lane": 0,
+            "instrument": "viola",
+            "role": "tutti viola",
+            "onsetSec": 0,
+            "pan": -0.68,
+            "noteA": {
+              "delaySec": 0,
+              "durationSec": 0.48
+            },
+            "noteB": {
+              "delaySec": 0.25,
+              "durationSec": 0.5
+            }
+          },
+          {
+            "lane": 1,
+            "instrument": "violin",
+            "role": "tutti violin",
+            "onsetSec": 0.06,
+            "pan": -0.46,
+            "noteA": {
+              "delaySec": 0.06,
+              "durationSec": 0.46
+            },
+            "noteB": {
+              "delaySec": 0.28,
+              "durationSec": 0.48
+            }
+          },
+          {
+            "lane": 2,
+            "instrument": "harp",
+            "role": "tutti harp",
+            "onsetSec": 0.12,
+            "pan": -0.24,
+            "noteA": {
+              "delaySec": 0.12,
+              "durationSec": 0.44
+            },
+            "noteB": {
+              "delaySec": 0.26,
+              "durationSec": 0.46
+            }
+          },
+          {
+            "lane": 3,
+            "instrument": "clarinet",
+            "role": "warm tutti woodwind",
+            "onsetSec": 0.32,
+            "pan": 0.1,
+            "noteA": {
+              "delaySec": 0.32,
+              "durationSec": 0.33
+            },
+            "noteB": {
+              "delaySec": 0.47,
+              "durationSec": 0.34
+            }
+          },
+          {
+            "lane": 4,
+            "instrument": "oboe",
+            "role": "warm tutti woodwind",
+            "onsetSec": 0.25,
+            "pan": -0.1,
+            "noteA": {
+              "delaySec": 0.25,
+              "durationSec": 0.39
+            },
+            "noteB": {
+              "delaySec": 0.43,
+              "durationSec": 0.41
+            }
+          },
+          {
+            "lane": 5,
+            "instrument": "flute",
+            "role": "tutti flute",
+            "onsetSec": 0.39,
+            "pan": 0.26,
+            "noteA": {
+              "delaySec": 0.39,
+              "durationSec": 0.37
+            },
+            "noteB": {
+              "delaySec": 0.52,
+              "durationSec": 0.39
+            }
+          },
+          {
+            "lane": 6,
+            "instrument": "trumpet",
+            "role": "tutti trumpet",
+            "onsetSec": 0.18,
+            "pan": 0.48,
+            "noteA": {
+              "delaySec": 0.18,
+              "durationSec": 0.36
+            },
+            "noteB": {
+              "delaySec": 0.36,
+              "durationSec": 0.38
+            }
+          },
+          {
+            "lane": 7,
+            "instrument": "piccolo",
+            "role": "tutti sparkle",
+            "onsetSec": 0.47,
+            "pan": 0.66,
+            "noteA": {
+              "delaySec": 0.47,
+              "durationSec": 0.23
+            },
+            "noteB": {
+              "delaySec": 0.56,
+              "durationSec": 0.25
+            }
+          }
+        ]
+      }
+    ],
+    "ensembleAssignment": "Use the sticky peer slot from assignPeerVoices when available, otherwise peer_id % 8. Every ensemble still plays all 8 striped lanes and both ordered motif pitches so payloads stay lossless.",
     "envelopes": {
       "viola": {
-        "attack": 0.045,
-        "release": 0.12,
-        "duration": 0.3,
+        "attack": 0.038,
+        "release": 0.15,
+        "duration": 0.48,
         "loop": true,
         "family": "strings",
         "legato": true
       },
       "violin": {
-        "attack": 0.04,
-        "release": 0.11,
-        "duration": 0.26,
+        "attack": 0.034,
+        "release": 0.145,
+        "duration": 0.46,
         "loop": true,
         "family": "strings",
         "legato": true
       },
       "harp": {
         "attack": 0.006,
-        "release": 0.14,
-        "duration": 0.24,
+        "release": 0.15,
+        "duration": 0.46,
         "loop": false,
         "family": "plucked",
         "legato": false
       },
       "trumpet": {
-        "attack": 0.014,
-        "release": 0.055,
-        "duration": 0.15,
+        "attack": 0.016,
+        "release": 0.12,
+        "duration": 0.36,
         "loop": true,
         "family": "brass",
         "legato": true
       },
       "oboe": {
-        "attack": 0.022,
-        "release": 0.07,
-        "duration": 0.18,
+        "attack": 0.024,
+        "release": 0.14,
+        "duration": 0.4,
         "loop": true,
         "family": "winds",
         "legato": true
       },
       "clarinet": {
-        "attack": 0.025,
-        "release": 0.08,
-        "duration": 0.2,
+        "attack": 0.022,
+        "release": 0.11,
+        "duration": 0.34,
         "loop": true,
         "family": "winds",
         "legato": true
       },
       "flute": {
-        "attack": 0.02,
-        "release": 0.06,
-        "duration": 0.16,
+        "attack": 0.022,
+        "release": 0.135,
+        "duration": 0.38,
         "loop": true,
         "family": "winds",
         "legato": true
       },
       "piccolo": {
-        "attack": 0.012,
-        "release": 0.04,
-        "duration": 0.11,
+        "attack": 0.014,
+        "release": 0.1,
+        "duration": 0.24,
         "loop": true,
         "family": "winds",
         "legato": true
@@ -1974,7 +3180,7 @@
     "maxFrameMotifs": 342,
     "maxFrameBeats": 43,
     "overflowRule": "When the shared striped beat queue exceeds 256 beats, drop oldest whole frames by frame seq. Never truncate a single valid 80-byte headers frame (14 beats, 8.4 s) or 256-byte tx frame (43 beats, 25.8 s).",
-    "silenceRule": "All 8 peer lanes schedule zero notes unless real /sync-frames payloads exist. /peers byte deltas may still play motif notes. Idle, mute, suspend, disconnect, 0 peers, and counter reset keep the striped queue silent.",
+    "silenceRule": "All 8 peer lanes schedule zero notes unless real /sync-frames payloads exist. /peers byte deltas play motif notes only when /sync-frames is unavailable. Idle, mute, suspend, disconnect, 0 peers, and counter reset keep the striped queue silent.",
     "decodeHint": "A listener reads each 600 ms beat as up to eight staggered 2-note motifs, one per orchestra lane, maps each ordered pair through that instrument 8-note alphabet, unpacks 6 bits per lane, then slices to the recorded nibbleCount."
   },
   "peer_voices": [
@@ -3052,7 +4258,7 @@
     }
   ],
   "maxPeerVoices": 8,
-  "assignmentRule": "Keep a sticky peer_id to voice_slot map while connected. New peers take the lowest free slot. Disconnecting a lower-ID peer never reassigns remaining peers. At most 8 concurrent peers receive a voice.",
+  "assignmentRule": "Keep a sticky peer_id to voice_slot map while connected. New peers take the lowest free slot. Disconnecting a lower-ID peer never reassigns remaining peers. At most 8 concurrent peers receive a voice. The sticky slot also selects one of 8 orchestral ensembles; if no slot is assigned, peer_id % 8 is used.",
   "instruments": {
     "contrabass": {
       "id": "contrabass",
@@ -3171,65 +4377,65 @@
     "releaseFollowsNoteDuration": true,
     "peerInstruments": {
       "viola": {
-        "attack": 0.045,
-        "release": 0.12,
-        "duration": 0.3,
+        "attack": 0.038,
+        "release": 0.15,
+        "duration": 0.48,
         "loop": true,
         "family": "strings",
         "legato": true
       },
       "violin": {
-        "attack": 0.04,
-        "release": 0.11,
-        "duration": 0.26,
+        "attack": 0.034,
+        "release": 0.145,
+        "duration": 0.46,
         "loop": true,
         "family": "strings",
         "legato": true
       },
       "harp": {
         "attack": 0.006,
-        "release": 0.14,
-        "duration": 0.24,
+        "release": 0.15,
+        "duration": 0.46,
         "loop": false,
         "family": "plucked",
         "legato": false
       },
       "trumpet": {
-        "attack": 0.014,
-        "release": 0.055,
-        "duration": 0.15,
+        "attack": 0.016,
+        "release": 0.12,
+        "duration": 0.36,
         "loop": true,
         "family": "brass",
         "legato": true
       },
       "oboe": {
-        "attack": 0.022,
-        "release": 0.07,
-        "duration": 0.18,
+        "attack": 0.024,
+        "release": 0.14,
+        "duration": 0.4,
         "loop": true,
         "family": "winds",
         "legato": true
       },
       "clarinet": {
-        "attack": 0.025,
-        "release": 0.08,
-        "duration": 0.2,
+        "attack": 0.022,
+        "release": 0.11,
+        "duration": 0.34,
         "loop": true,
         "family": "winds",
         "legato": true
       },
       "flute": {
-        "attack": 0.02,
-        "release": 0.06,
-        "duration": 0.16,
+        "attack": 0.022,
+        "release": 0.135,
+        "duration": 0.38,
         "loop": true,
         "family": "winds",
         "legato": true
       },
       "piccolo": {
-        "attack": 0.012,
-        "release": 0.04,
-        "duration": 0.11,
+        "attack": 0.014,
+        "release": 0.1,
+        "duration": 0.24,
         "loop": true,
         "family": "winds",
         "legato": true
@@ -3244,7 +4450,18 @@
       }
     },
     "motifNoteGain": 1,
-    "staggeredPhrasing": "Each 600 ms beat gives every lane a distinct onset, duration, and attack so bowed strings, harp, woodwinds, brass, and piccolo read as separate orchestral sections.",
+    "staggeredPhrasing": "Each 600 ms beat gives every lane a distinct onset, duration, and attack so bowed strings, harp, woodwinds, brass, and piccolo read as separate orchestral sections. Notes last 320-520 ms for strings, oboe, flute, and trumpet, at most 0.50 s for harp, at most 0.36 s for clarinet, and 200-280 ms for piccolo, with 100-160 ms release tails.",
+    "sampleOffsets": {
+      "viola": 0.3,
+      "violin": 0.24,
+      "harp": 0,
+      "trumpet": 0,
+      "oboe": 0,
+      "clarinet": 0,
+      "flute": 0,
+      "piccolo": 0,
+      "contrabass": 0
+    },
     "stripedVoiceGain": 0.1414213562373095
   },
   "psychoacoustics": {
@@ -3260,8 +4477,10 @@
     "registerGain": "lows below MIDI 55 and highs above MIDI 76 receive a small Fletcher-Munson lift",
     "bassMix": "Chain-ID contrabass plays at twice the previous linear gain (+6 dB) relative to peer voices. Mix headroom keeps the master limiter clean on phone speakers.",
     "motifMix": "Each lane plays one note at a time from a 2-note motif, so the mix breathes and every instrument stays clearly heard.",
-    "stripedMix": "Each striped lane motif is scaled by 1/sqrt(8)≈0.354, then by limiter headroom, with piccolo slightly quieter, so the 8 staggered lanes stay balanced against the 2× Chain-ID contrabass and clean under the -3 dB master limiter.",
-    "stereoSeating": "Symphony StereoPanner seating: viola -0.65, violin -0.45, harp -0.25, oboe -0.10, clarinet +0.10, flute +0.25, trumpet +0.45, piccolo +0.65, contrabass 0.0.",
+    "instrumentBalance": "Per-instrument mix gains RMS-match the VSCO 2 CE samples: clarinet 0.40×, trumpet 0.75×, and lifted viola, violin, harp, flute, and piccolo so the clarinet staccato no longer dominates.",
+    "stripedMix": "Each striped lane motif is scaled by 1/sqrt(8)≈0.354, then by limiter headroom, instrument balance, and the peer ensemble foreground/background weights. Ensemble RMS is normalized so every peer stays at a consistent volume against the 2× Chain-ID contrabass and clean under the -3 dB master limiter.",
+    "stereoSeating": "Default symphony seating remains viola -0.65 through piccolo +0.65 with contrabass centered at 0. Each peer ensemble applies its own stereo pan spread on top of that guarded StereoPanner stage.",
+    "bowedStringOffset": "Viola starts 0.30 s into the sample and violin starts 0.24 s in, skipping the slow bow swell. Offsets are clamped below buffer.duration - 0.05 s.",
     "separation": "Peer motif alphabets stay at MIDI 62-93, inside each instrument +/-12 semitone sample shift, and at least 5 semitones above the chain-id bass at MIDI 45-57 (about 110-220 Hz)."
   },
   "silenceRule": "Peer instruments stay silent unless real /sync-frames payloads or /peers byte deltas exist. The Chain-ID bass loops only while the live feed is connected to at least one peer and audio is unmuted and running. Disconnect, idle 0-peer, stop, mute, and suspend schedule zero bass notes.",

@@ -27,7 +27,11 @@ import {
   STRIPED_LANE_COUNT, STRIPED_BEAT_QUEUE_CAP, STRIPED_THROUGHPUT_BPS,
   STRIPED_LANE_GAIN, STRIPED_PEER_GAIN, PAYLOAD_BITS_PER_BEAT, SYMPHONY_PANS,
   STRIPED_LANES, noteGainRms, stripedVoiceGainScale, PAYLOAD_MAX_FRAME_BEATS,
-  ORCHESTRA_BPM, BASS_BEAT_SEC, BASS_BPM, PICCOLO_RELATIVE_GAIN, planPayloadMotif
+  ORCHESTRA_BPM, BASS_BEAT_SEC, BASS_BPM, planPayloadMotif,
+  PEER_ENSEMBLES, INSTRUMENT_BALANCE, SAMPLE_OFFSETS, SAMPLE_RMS,
+  ensembleForPeer, ensembleSlotForPeer, sampleOffsetForInstrument,
+  clampSampleOffset, balancedLaneRms, CLARINET_MAX_NOTE_DURATION_SEC,
+  CLARINET_SAMPLE_DURATION_SEC, ENSEMBLE_FOREGROUND_GAIN, ENSEMBLE_BACKGROUND_GAIN
 } from '../peer-orchestra-audio.js';
 
 const ROOT=new URL('..', import.meta.url).pathname;
@@ -155,7 +159,8 @@ test('chain-id contrabass mix is twice as loud and stays inside limiter headroom
   assert.equal(BASS_GAIN, 2);
   assert.equal(PEER_VOICE_GAIN, 1);
   assert.equal(mixGainForInstrument('contrabass'), 2);
-  assert.equal(mixGainForInstrument('viola'), 1);
+  assert.equal(mixGainForInstrument('viola'), INSTRUMENT_BALANCE.viola);
+  assert.ok(mixGainForInstrument('clarinet')>=0.38 && mixGainForInstrument('clarinet')<=0.42);
 
   const groove=planChainBassGroove(ELEKTRON_MAGIC);
   assert.ok(groove.notes.length>=1);
@@ -177,10 +182,10 @@ test('chain-id contrabass mix is twice as loud and stays inside limiter headroom
   const peer=planEvent({id:1,direction:'sent',type:'block',bytes:1e9}, assignPeerVoices([1])[0]);
   const peerMax=Math.max(...peer.notes.map(note=>note.gain));
   for(const note of peer.notes){
-    assert.ok(Math.abs(note.gain-previousBassNoteGain(peer.velocity, note.midi)*PEER_VOICE_GAIN)<1e-12);
+    assert.ok(Math.abs(note.gain-previousBassNoteGain(peer.velocity, note.midi)*mixGainForInstrument(note.instrument))<1e-12);
   }
   assert.ok(boostedMax>peerMax, `bass ${boostedMax} should sit cleanly above peer ${peerMax}`);
-  assert.ok(boostedMax>=peerMax*1.8);
+  assert.ok(boostedMax>=peerMax*1.2);
 
   let maxChord=0;
   let loudestStep=null;
@@ -273,7 +278,7 @@ test('manifest, codebook, and license files are present and consistent', ()=>{
   assert.equal(manifest.upstream, 'https://github.com/sgossner/VSCO-2-CE');
   assert.equal(manifest.instruments.length, 9);
   assert.equal(codebook.license, 'CC0-1.0');
-  assert.equal(codebook.version, 6);
+  assert.equal(codebook.version, 7);
   assert.equal(codebook.chain_beacon.midiRange[0], 45);
   assert.equal(codebook.chain_beacon.midiRange[1], 57);
   assert.equal(codebook.payload_stream.unit.includes('6-bit'), true);
@@ -359,6 +364,8 @@ test('public pages expose a listening key, peer badges, and chain beacon readout
   assert.match(audio, /MIX_HEADROOM/);
   assert.match(audio, /credentials:'omit'/);
   assert.match(audio, /statechange/);
+  assert.match(audio, /src\.start\(when,sampleOffset\)/);
+  assert.match(audio, /buffer\.duration-0\.05/);
   const live=readFileSync(join(ROOT,'peer-live.js'),'utf8');
   assert.match(live, /credentials:\s*'omit'/);
   assert.match(live, /FETCH_TIMEOUT_MS/);
@@ -367,6 +374,10 @@ test('public pages expose a listening key, peer badges, and chain beacon readout
   assert.match(live, /deriveSyncFramesUrl/);
   assert.match(live, /credentials:\s*'omit'/);
   assert.match(live, /cache:'no-store'/);
+  assert.match(live, /syncFramesAvailable/);
+  assert.match(live, /payload orchestra active/);
+  assert.match(liveHtml, /Strings &amp; Harp|Strings & Harp/);
+  assert.match(liveHtml, /Woodwind Choir/);
 });
 
 test('looping bass starts only with a live peer and unmuted running audio', ()=>{
@@ -522,7 +533,7 @@ test('sync-frames URL derivation, validation, and idle payload silence', ()=>{
   assert.equal(played.silent, false);
   assert.equal(played.notes.length, 12);
   assert.deepEqual(played.active.activeLanes, [0,1,2,3,4,5]);
-  assert.match(formatPayloadReadout(played.active), /8-Lane Orchestra · Peer #1 · headers · 4 B · 00000020 · beat 1\/1 · 80 bps/);
+  assert.match(formatPayloadReadout(played.active), /Peer #1 · Woodwind Choir · headers · 4 B · 00000020 · beat 1\/1 · 80 bps/);
 });
 
 function drainQueuedPayload(queue){
@@ -612,7 +623,8 @@ test('2-note motif gain plus doubled chain-id bass stays under the master limite
       peer_id:voice.peerId,msg_type:'headers',payload_hex:'ffeedd',byte_len:3,direction:'recv',seq:1,ts:1
     }, voice, 0);
     assert.equal(motif.notes.length, 2);
-    const role=STRIPED_LANE_ROLES.find(item=>item.instrument===voice.instrument);
+    const ensemble=ensembleForPeer(voice.peerId);
+    const role=ensemble.laneRoles[voice.instrument];
     assert.equal(motif.notes[0].duration, role.noteA.durationSec);
     assert.equal(motif.notes[1].duration, role.noteB.durationSec);
     const envelope=INSTRUMENT_ENVELOPES[voice.instrument];
@@ -814,7 +826,8 @@ test('every striped lane pitch stays inside the instrument octave and harp durat
         assert.ok(note.duration<=0.50);
         assert.ok(note.duration<0.548);
       }else{
-        const role=STRIPED_LANE_ROLES.find(item=>item.instrument===note.instrument);
+        const ensemble=ensembleForPeer(1);
+        const role=ensemble.laneRoles[note.instrument];
         assert.ok(note.duration===role.noteA.durationSec || note.duration===role.noteB.durationSec);
       }
     }
@@ -832,9 +845,10 @@ test('8-lane ensemble plus 2x Chain-ID bass stays balanced without clipping or d
   assert.equal(BASS_GAIN, 2);
   assert.ok(Math.abs(STRIPED_LANE_GAIN-1/Math.sqrt(8))<1e-12);
   assert.ok(STRIPED_PEER_GAIN<STRIPED_LANE_GAIN);
-  assert.ok(Math.abs(stripedVoiceGainScale('viola')-MOTIF_NOTE_GAIN*STRIPED_PEER_GAIN)<1e-12);
-  assert.ok(Math.abs(stripedVoiceGainScale('piccolo')-MOTIF_NOTE_GAIN*STRIPED_PEER_GAIN*PICCOLO_RELATIVE_GAIN)<1e-12);
-  assert.ok(stripedVoiceGainScale('piccolo')<stripedVoiceGainScale('viola'));
+  assert.ok(Math.abs(stripedVoiceGainScale('viola')-MOTIF_NOTE_GAIN*STRIPED_PEER_GAIN*PEER_ENSEMBLES[0].laneGains.viola)<1e-12);
+  assert.ok(stripedVoiceGainScale('viola', PEER_ENSEMBLES[0])>stripedVoiceGainScale('clarinet', PEER_ENSEMBLES[0]));
+  assert.ok(mixGainForInstrument('piccolo')>1);
+  assert.ok(balancedLaneRms('piccolo')>SAMPLE_RMS.piccolo);
   assert.deepEqual(SYMPHONY_PANS, {
     viola:-0.65, violin:-0.45, harp:-0.25, oboe:-0.10, clarinet:0.10, flute:0.25, trumpet:0.45, piccolo:0.65, contrabass:0
   });
@@ -863,30 +877,33 @@ test('8-lane ensemble plus 2x Chain-ID bass stays balanced without clipping or d
   assert.ok(noteGainRms(loudest.notes)>ensembleRms, 'Chain-ID bass RMS should stay clearly audible under the 8-lane ensemble');
   assert.ok(ensemblePeak>0.2, 'ensemble should remain audible');
   const codebook=JSON.parse(readFileSync(join(SAMPLE_DIR,'acoustic-codebook.json'),'utf8'));
-  assert.equal(codebook.version, 6);
+  assert.equal(codebook.version, 7);
   assert.deepEqual(codebook, codebookDocument());
 });
 
-test('codebook v6 lane onsets are distinct and the 100 BPM beat matches the Chain-ID contrabass', ()=>{
+test('codebook v7 lane onsets are distinct and the 100 BPM beat matches the Chain-ID contrabass', ()=>{
   assert.equal(PAYLOAD_STEP_SEC, 0.6);
   assert.equal(PAYLOAD_STEP_SEC, BASS_BEAT_SEC);
   assert.equal(ORCHESTRA_BPM, BASS_BPM);
-  const onsets=STRIPED_LANE_ROLES.map(role=>role.onsetSec);
-  assert.equal(new Set(onsets).size, 8);
-  assert.deepEqual(onsets, [0, 0.075, 0.150, 0.180, 0.260, 0.340, 0.300, 0.420]);
   const hex=('00000020'+'ffeeddccbbaa9988'.repeat(10)).slice(0,160);
   const beats=encodePayloadToStripedBeats(hex);
-  const frame={seq:1,peer_id:1,direction:'recv',msg_type:'headers',payload_hex:hex,byte_len:80,ts:1};
-  const plan=planStripedBeat(frame, beats[0], 0);
-  const laneOnsets=STRIPED_LANES.map(lane=>{
-    const notes=plan.notes.filter(note=>note.lane===lane.lane);
-    assert.equal(notes.length, MOTIF_NOTE_COUNT);
-    return Math.min(...notes.map(note=>note.delay));
-  });
-  assert.equal(new Set(laneOnsets).size, 8);
-  assert.deepEqual(laneOnsets, onsets);
-  for(const note of plan.notes){
-    if(note.instrument==='harp')assert.ok(note.duration<=0.50);
+  for(const ensemble of PEER_ENSEMBLES){
+    const onsets=ensemble.lanes.map(role=>role.onsetSec);
+    assert.equal(new Set(onsets).size, 8, ensemble.name);
+    const frame={seq:1,peer_id:ensemble.slot,direction:'recv',msg_type:'headers',payload_hex:hex,byte_len:80,ts:1};
+    const plan=planStripedBeat(frame, beats[0], 0);
+    const laneOnsets=STRIPED_LANES.map(lane=>{
+      const notes=plan.notes.filter(note=>note.lane===lane.lane);
+      assert.equal(notes.length, MOTIF_NOTE_COUNT);
+      assert.ok(notes[1].delay>notes[0].delay, `${ensemble.name} ${lane.instrument} note 2 after note 1`);
+      return Math.min(...notes.map(note=>note.delay));
+    });
+    assert.equal(new Set(laneOnsets).size, 8, ensemble.name);
+    assert.deepEqual(laneOnsets, onsets);
+    for(const note of plan.notes){
+      if(note.instrument==='harp')assert.ok(note.duration<=0.50);
+      if(note.instrument==='clarinet')assert.ok(note.duration<=CLARINET_MAX_NOTE_DURATION_SEC);
+    }
   }
   const headersBeats=Math.ceil((80*8)/48);
   const txBeats=Math.ceil((256*8)/48);
@@ -924,4 +941,151 @@ test('striped peer lanes stay silent on idle, empty queue, mute-equivalent halt,
   const silentPlan=planStripedBeat({seq:1,peer_id:1,msg_type:'headers',payload_hex:'00',byte_len:1,direction:'recv',ts:1}, [], 0);
   assert.equal(silentPlan.silent, true);
   assert.deepEqual(silentPlan.notes, []);
+});
+
+test('different peer slots produce distinct ensembles that still decode the same payload', ()=>{
+  assert.equal(PEER_ENSEMBLES.length, 8);
+  assert.deepEqual(PEER_ENSEMBLES.map(item=>item.name), [
+    'Strings & Harp',
+    'Woodwind Choir',
+    'Brass & Strings',
+    'Harp & High Winds',
+    'Violin & Harp Concerto',
+    'Pastoral Oboe & Viola',
+    'Flute & Piccolo Scherzo',
+    'Symphonic Tutti'
+  ]);
+  const hex=('00000020'+'a1b2c3d4'.repeat(19)).slice(0,160);
+  const beats=encodePayloadToStripedBeats(hex);
+  const names=new Set();
+  const onsetKeys=new Set();
+  const gainKeys=new Set();
+  const rmsValues=[];
+  for(let peerId=0;peerId<8;peerId++){
+    const ensemble=ensembleForPeer(peerId);
+    assert.equal(ensemble.slot, peerId);
+    assert.equal(ensembleSlotForPeer(peerId), peerId);
+    names.add(ensemble.name);
+    onsetKeys.add(ensemble.lanes.map(lane=>lane.onsetSec).join(','));
+    gainKeys.add(ensemble.lanes.map(lane=>ensemble.laneGains[lane.instrument].toFixed(6)).join(','));
+    const frame={seq:peerId+1,peer_id:peerId,direction:'recv',msg_type:'headers',payload_hex:hex,byte_len:80,ts:1};
+    const queue=createPayloadQueue();
+    enqueuePayloadFrame(queue, frame);
+    const playedBeats=[];
+    let first=null;
+    while(payloadQueueSize(queue)>0){
+      const played=dequeuePayloadNotes(queue);
+      if(!first)first=played;
+      playedBeats.push(played.beat.lanes);
+      assert.equal(played.active.ensemble, ensemble.name);
+      for(const note of played.notes){
+        const inst=INSTRUMENTS[note.instrument];
+        assert.ok(note.midi>=PEER_MIN_MIDI);
+        assert.ok(Math.abs(note.midi-inst.rootMidi)<=12);
+        if(note.instrument==='harp')assert.ok(note.duration<=0.50);
+        if(note.instrument==='clarinet')assert.ok(note.duration<=0.38);
+        assert.ok(note.release>=0.10 && note.release<=0.16);
+      }
+    }
+    assert.equal(decodeStripedBeatsToPayload(playedBeats, 160), hex);
+    assert.match(formatPayloadReadout(first.active), new RegExp(`Peer #${peerId} · ${ensemble.name} · headers · 80 B`));
+    const plan=planStripedBeat(frame, beats[0], 0);
+    rmsValues.push(noteGainRms(plan.notes));
+    const leadGains=ensemble.leads.map(inst=>ensemble.laneGains[inst]);
+    const support=ensemble.lanes.filter(lane=>!ensemble.leads.includes(lane.instrument)).map(lane=>ensemble.laneGains[lane.instrument]);
+    if(ensemble.slot===7){
+      assert.ok(ensemble.foregroundGain===1.15);
+      assert.ok(ensemble.backgroundGain===0.50);
+    }else{
+      assert.ok(Math.abs(ensemble.foregroundGain-ENSEMBLE_FOREGROUND_GAIN)<1e-12);
+      assert.ok(Math.abs(ensemble.backgroundGain-ENSEMBLE_BACKGROUND_GAIN)<1e-12);
+    }
+    assert.ok(Math.min(...leadGains)>Math.max(...support), `${ensemble.name} leads should sit above support`);
+  }
+  assert.equal(names.size, 8);
+  assert.equal(onsetKeys.size, 8);
+  assert.equal(gainKeys.size, 8);
+  const meanRms=rmsValues.reduce((sum,value)=>sum+value,0)/rmsValues.length;
+  for(const rms of rmsValues){
+    assert.ok(Math.abs(rms-meanRms)/meanRms<0.18, `ensemble RMS ${rms} drifted from ${meanRms}`);
+  }
+  const slotMap=createVoiceSlotMap();
+  assignPeerVoices([9,1], slotMap);
+  assert.equal(ensembleForPeer(1, slotMap).slot, slotMap.get(1));
+  assert.equal(ensembleForPeer(77).slot, 77%8);
+});
+
+test('clarinet is no longer dominant and bowed strings skip the slow swell', ()=>{
+  assert.ok(INSTRUMENT_BALANCE.clarinet>=0.38 && INSTRUMENT_BALANCE.clarinet<=0.42);
+  assert.ok(INSTRUMENT_BALANCE.trumpet>=0.70 && INSTRUMENT_BALANCE.trumpet<=0.80);
+  assert.ok(INSTRUMENT_BALANCE.viola>1);
+  assert.ok(INSTRUMENT_BALANCE.violin>1);
+  assert.ok(INSTRUMENT_BALANCE.harp>1);
+  assert.ok(INSTRUMENT_BALANCE.flute>1);
+  assert.ok(INSTRUMENT_BALANCE.piccolo>1);
+  const balanced=Object.fromEntries(['viola','violin','harp','trumpet','oboe','clarinet','flute','piccolo'].map(inst=>[inst, balancedLaneRms(inst)]));
+  const total=Object.values(balanced).reduce((sum,value)=>sum+value*value,0);
+  assert.ok(balanced.clarinet*balanced.clarinet/total<0.12, 'clarinet should no longer dominate lane energy');
+  assert.ok(balanced.viola+balanced.violin>balanced.clarinet);
+  assert.equal(sampleOffsetForInstrument('viola'), 0.30);
+  assert.equal(sampleOffsetForInstrument('violin'), 0.24);
+  for(const inst of ['harp','clarinet','oboe','flute','trumpet','piccolo','contrabass']){
+    assert.equal(sampleOffsetForInstrument(inst), 0);
+  }
+  assert.equal(clampSampleOffset(0.30, 1.18), 0.30);
+  assert.equal(clampSampleOffset(0.24, 1.18), 0.24);
+  assert.ok(clampSampleOffset(2, 0.42)<0.42-0.05+1e-12);
+  assert.equal(clampSampleOffset(-1, 1.18), 0);
+  const hex=('00000020'+'ffeeddccbbaa9988'.repeat(10)).slice(0,160);
+  const beats=encodePayloadToStripedBeats(hex);
+  const frame={seq:1,peer_id:0,direction:'recv',msg_type:'headers',payload_hex:hex,byte_len:80,ts:1};
+  const plan=planStripedBeat(frame, beats[0], 0);
+  const viola=plan.notes.find(note=>note.instrument==='viola');
+  const violin=plan.notes.find(note=>note.instrument==='violin');
+  const harp=plan.notes.find(note=>note.instrument==='harp');
+  assert.equal(viola.sampleOffset, 0.30);
+  assert.equal(violin.sampleOffset, 0.24);
+  assert.equal(harp.sampleOffset, 0);
+  assert.ok(viola.sampleOffset<1.18-0.05);
+  assert.ok(violin.sampleOffset<1.18-0.05);
+  assert.equal(SAMPLE_OFFSETS.viola, 0.30);
+  assert.equal(CLARINET_SAMPLE_DURATION_SEC, 0.42);
+  assert.ok(CLARINET_MAX_NOTE_DURATION_SEC<=0.38);
+});
+
+test('all ensembles keep duration, register, onset, partial-beat, and overflow safety', ()=>{
+  const headersHex=('00000020'+'a1b2c3d4'.repeat(19)).slice(0,160);
+  for(const ensemble of PEER_ENSEMBLES){
+    const pans=ensemble.lanes.map(lane=>lane.pan);
+    assert.equal(new Set(pans).size, 8, ensemble.name);
+    assert.equal(ensemble.lanes.every(lane=>lane.noteB.delaySec>lane.noteA.delaySec), true);
+    const frame={seq:1,peer_id:ensemble.slot,direction:'recv',msg_type:'headers',payload_hex:headersHex,byte_len:80,ts:1};
+    const beats=encodePayloadToStripedBeats(headersHex);
+    const plan=planStripedBeat(frame, beats.at(-1), beats.length-1);
+    assert.deepEqual(plan.activeLanes, [0,1,2]);
+    assert.equal(plan.notes.some(note=>note.lane>=3), false);
+    for(const beat of beats){
+      const planned=planStripedBeat(frame, beat, 0);
+      for(const note of planned.notes){
+        const inst=INSTRUMENTS[note.instrument];
+        assert.ok(Math.abs(note.midi-inst.rootMidi)<=12);
+        if(['viola','violin','oboe','flute','trumpet'].includes(note.instrument)){
+          assert.ok(note.duration>=0.32 && note.duration<=0.52, `${note.instrument} ${note.duration}`);
+        }
+        if(note.instrument==='piccolo')assert.ok(note.duration>=0.20 && note.duration<=0.28);
+        if(note.instrument==='harp')assert.ok(note.duration<=0.50);
+        if(note.instrument==='clarinet')assert.ok(note.duration<=0.38);
+      }
+    }
+  }
+  const queue=createPayloadQueue();
+  for(let i=0;i<18;i++){
+    enqueuePayloadFrame(queue, {seq:i+1,peer_id:i%8,direction:'recv',msg_type:'headers',payload_hex:headersHex,byte_len:80,ts:1798318000+i});
+  }
+  for(let i=0;i<3;i++)dequeuePayloadNotes(queue);
+  enqueuePayloadFrame(queue, {seq:19,peer_id:3,direction:'recv',msg_type:'headers',payload_hex:headersHex,byte_len:80,ts:1798318018});
+  assert.ok(queue.beats.length<=STRIPED_BEAT_QUEUE_CAP);
+  const remaining=queue.beats.filter(item=>item.frame.seq===1);
+  assert.equal(remaining.length, 11);
+  assert.equal(remaining[0].beatIndex, 3);
 });

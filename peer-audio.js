@@ -232,17 +232,18 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     src.buffer=buffer;
     src.playbackRate.value=note.playbackRate;
     const rate=Math.max(0.25,note.playbackRate);
-    const naturalDur=Math.max(0.08,buffer.duration/rate);
+    const sampleOffset=Math.max(0,Math.min(Number(note.sampleOffset)||0,Math.max(0,buffer.duration-0.05)));
+    const naturalDur=Math.max(0.08,(buffer.duration-sampleOffset)/rate);
     const duration=note.legato?Math.max(note.duration,0.08):Math.min(note.duration+0.04,naturalDur);
     if(note.loop && naturalDur<duration+0.02){
       src.loop=true;
-      src.loopStart=Math.min(buffer.duration*0.35,0.12);
+      src.loopStart=Math.min(Math.max(sampleOffset,buffer.duration*0.35),Math.max(0,buffer.duration-0.10));
       src.loopEnd=Math.max(src.loopStart+0.05,buffer.duration*0.92);
     }
     applyNoteEnvelope(gain,note,when,duration);
     src.connect(gain);
     const pan=connectWithStereoPan(gain,note);
-    src.start(when);
+    src.start(when,sampleOffset);
     src.stop(when+duration+0.03);
     playing.add(src);
     return {nodes:pan?[src,gain,pan]:[src,gain],ended:src};
