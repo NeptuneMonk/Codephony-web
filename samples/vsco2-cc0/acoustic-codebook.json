@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "license": "CC0-1.0",
   "sampleLibrary": "Versilian Studios VSCO 2 Community Edition",
   "upstream": "https://github.com/sgossner/VSCO-2-CE",
@@ -1186,8 +1186,146 @@
   },
   "payload_stream": {
     "source": "GET /sync-frames?after=<seq> sibling of a /peers feed URL",
-    "unit": "6-bit symbol, one 4-voice D Dorian chord from an 8-note instrument alphabet",
+    "unit": "6-bit symbol, one 4-voice D Dorian chord from an 8-note instrument alphabet, striped across 8 orchestra lanes",
     "alphabet": "8-note one-octave D Dorian pitch alphabet per peer instrument, kept inside +/-12 semitones of the sample root and at or above MIDI 62",
+    "lanes": 8,
+    "bitsPerBeat": 48,
+    "throughputBps": 240,
+    "bytesPerSec": 30,
+    "laneMap": [
+      {
+        "lane": 0,
+        "instrument": "viola",
+        "pan": -0.65,
+        "alphabet": [
+          62,
+          64,
+          65,
+          67,
+          69,
+          71,
+          72,
+          74
+        ]
+      },
+      {
+        "lane": 1,
+        "instrument": "violin",
+        "pan": -0.45,
+        "alphabet": [
+          62,
+          64,
+          65,
+          67,
+          69,
+          71,
+          72,
+          74
+        ]
+      },
+      {
+        "lane": 2,
+        "instrument": "harp",
+        "pan": -0.25,
+        "alphabet": [
+          62,
+          64,
+          65,
+          67,
+          69,
+          71,
+          72,
+          74
+        ]
+      },
+      {
+        "lane": 3,
+        "instrument": "trumpet",
+        "pan": 0.45,
+        "alphabet": [
+          69,
+          71,
+          72,
+          74,
+          76,
+          77,
+          79,
+          81
+        ]
+      },
+      {
+        "lane": 4,
+        "instrument": "oboe",
+        "pan": -0.1,
+        "alphabet": [
+          69,
+          71,
+          72,
+          74,
+          76,
+          77,
+          79,
+          81
+        ]
+      },
+      {
+        "lane": 5,
+        "instrument": "clarinet",
+        "pan": 0.1,
+        "alphabet": [
+          69,
+          71,
+          72,
+          74,
+          76,
+          77,
+          79,
+          81
+        ]
+      },
+      {
+        "lane": 6,
+        "instrument": "flute",
+        "pan": 0.25,
+        "alphabet": [
+          74,
+          76,
+          77,
+          79,
+          81,
+          83,
+          84,
+          86
+        ]
+      },
+      {
+        "lane": 7,
+        "instrument": "piccolo",
+        "pan": 0.65,
+        "alphabet": [
+          81,
+          83,
+          84,
+          86,
+          88,
+          89,
+          91,
+          93
+        ]
+      }
+    ],
+    "stereoPan": {
+      "viola": -0.65,
+      "violin": -0.45,
+      "harp": -0.25,
+      "oboe": -0.1,
+      "clarinet": 0.1,
+      "flute": 0.25,
+      "trumpet": 0.45,
+      "piccolo": 0.65,
+      "contrabass": 0
+    },
+    "partialBeatRule": "When a frame ends with fewer than 8 symbols, only lanes 0..(remainder-1) play. Remaining lanes stay strictly silent with zero padding chords.",
     "codec": {
       "bitsPerChord": 6,
       "symbolRange": [
@@ -1197,8 +1335,11 @@
       "packing": "payload_hex nibbles become a bitstream, 4 bits per nibble, most-significant bit first. Each chord consumes the next 6 bits as an integer 0..63.",
       "leftoverRule": "If the bitstream length is not a multiple of 6, pad the final symbol trailing bits with 0 and slice decoded hex back to the exact nibbleCount / byteLen.",
       "mapping": "Deterministic consonant table of 64 unique 4-index subsets of 0..7. Rank all C(8,4)=70 combinations by fewer adjacent 1-step pairs, then larger minimum adjacent spacing, then wider span, then lexicographic index order. Keep the first 64. Decode looks up the sorted 4-index chord in that table.",
-      "encode": "encodePayloadToChords(payloadHex, voice)",
-      "decode": "decodeChordsToPayload(chords, voice, expectedNibbles)",
+      "stripe": "lane = symbolIndex % 8, beatIndex = floor(symbolIndex / 8). Each 200 ms orchestral beat plays every active lane at once.",
+      "encode": "encodePayloadToStripedBeats(payloadHex)",
+      "decode": "decodeStripedBeatsToPayload(beats, expectedNibbles)",
+      "laneEncode": "encodePayloadToChords(payloadHex, voice)",
+      "laneDecode": "decodeChordsToPayload(chords, voice, expectedNibbles)",
       "bijective": true,
       "lossless": true,
       "tableLength": 64,
@@ -1678,14 +1819,17 @@
       "block",
       "tx"
     ],
-    "pace": "200 ms per chord, 30 bits/sec per peer",
+    "pace": "200 ms per 8-lane orchestral beat, 48 bits/beat, 240 bits/sec",
     "stepSec": 0.2,
-    "bitsPerSec": 30,
+    "bitsPerSec": 240,
     "chordDurationSec": 0.52,
     "frameStartDurationSec": 0.56,
     "harpChordDurationSec": 0.48,
     "harpFrameStartDurationSec": 0.5,
     "voiceGain": 0.5,
+    "laneGain": 0.35355339059327373,
+    "limiterGain": 0.37,
+    "stripedPeerGain": 0.13081475451951127,
     "staggerSec": [
       0,
       0.01,
@@ -1763,12 +1907,14 @@
         "family": "bass"
       }
     },
-    "queueCap": 1024,
+    "queueCap": 256,
+    "queueCapChords": 2048,
     "maxFrameNibbles": 512,
     "maxFrameChords": 342,
-    "overflowRule": "When the per-peer queue exceeds the cap, drop oldest whole frames by frame seq. Never truncate a single valid 80-byte headers or 256-byte tx frame.",
-    "silenceRule": "Peer voices schedule zero notes unless real /sync-frames payloads or /peers byte deltas exist.",
-    "decodeHint": "A listener identifies the peer instrument, reads each 200 ms 4-voice chord through that voice 8-note alphabet and the 64-entry consonant table, unpacks 6 bits, then slices to the recorded nibbleCount."
+    "maxFrameBeats": 43,
+    "overflowRule": "When the shared striped beat queue exceeds 256 beats, drop oldest whole frames by frame seq. Never truncate a single valid 80-byte headers frame (14 beats) or 256-byte tx frame (43 beats).",
+    "silenceRule": "All 8 peer lanes schedule zero notes unless real /sync-frames payloads exist. /peers byte deltas may still play motif notes. Idle, mute, suspend, disconnect, 0 peers, and counter reset keep the striped queue silent.",
+    "decodeHint": "A listener reads each 200 ms beat as up to eight simultaneous 4-voice chords, one per orchestra lane, maps each lane chord through that instrument 8-note alphabet and the 64-entry consonant table, unpacks 6 bits per lane, then slices to the recorded nibbleCount."
   },
   "peer_voices": [
     {
@@ -1777,7 +1923,7 @@
       "family": "strings",
       "register": "mid",
       "tonicMidi": 62,
-      "pan": -0.7,
+      "pan": -0.65,
       "bandHz": [
         220,
         660
@@ -1911,7 +2057,7 @@
       "family": "strings",
       "register": "mid",
       "tonicMidi": 62,
-      "pan": -0.5,
+      "pan": -0.45,
       "bandHz": [
         220,
         660
@@ -2045,7 +2191,7 @@
       "family": "strings",
       "register": "mid",
       "tonicMidi": 62,
-      "pan": -0.3,
+      "pan": -0.25,
       "bandHz": [
         220,
         660
@@ -2179,7 +2325,7 @@
       "family": "brass",
       "register": "mid-high",
       "tonicMidi": 74,
-      "pan": -0.1,
+      "pan": 0.45,
       "bandHz": [
         440,
         1175
@@ -2313,7 +2459,7 @@
       "family": "woodwind",
       "register": "mid-high",
       "tonicMidi": 74,
-      "pan": 0.1,
+      "pan": -0.1,
       "bandHz": [
         440,
         1175
@@ -2447,7 +2593,7 @@
       "family": "woodwind",
       "register": "mid-high",
       "tonicMidi": 74,
-      "pan": 0.3,
+      "pan": 0.1,
       "bandHz": [
         440,
         1175
@@ -2581,7 +2727,7 @@
       "family": "woodwind",
       "register": "high",
       "tonicMidi": 74,
-      "pan": 0.5,
+      "pan": 0.25,
       "bandHz": [
         587,
         1175
@@ -2715,7 +2861,7 @@
       "family": "woodwind",
       "register": "high",
       "tonicMidi": 86,
-      "pan": 0.7,
+      "pan": 0.65,
       "bandHz": [
         880,
         1760
@@ -3028,7 +3174,8 @@
       }
     },
     "chordVoiceGain": 0.5,
-    "legatoOverlap": "Each 4-voice chord holds about 520 ms for strings, winds, and brass, and 480 ms for harp, across the 200 ms step so consecutive chords crossfade without cutting the harp sample short."
+    "legatoOverlap": "Each 4-voice chord holds about 520 ms for strings, winds, and brass, and 480 ms for harp, across the 200 ms striped beat so consecutive chords crossfade without cutting the harp sample short.",
+    "stripedVoiceGain": 0.06540737725975564
   },
   "psychoacoustics": {
     "lowpassHz": 6200,
@@ -3043,6 +3190,8 @@
     "registerGain": "lows below MIDI 55 and highs above MIDI 76 receive a small Fletcher-Munson lift",
     "bassMix": "Chain-ID contrabass plays at twice the previous linear gain (+6 dB) relative to peer voices. Mix headroom keeps the master limiter clean on phone speakers.",
     "chordMix": "Each of the 4 chord voices is scaled by 1/sqrt(4)=0.5 so a peer chord keeps the previous single-note RMS and does not bury the doubled Chain-ID bass.",
+    "stripedMix": "Each striped lane chord is scaled by 1/sqrt(8)≈0.354 on top of the 4-voice 0.5 gain, then by 0.37 limiter headroom, so all 8 lanes together stay balanced against the 2× Chain-ID contrabass and clean under the -3 dB master limiter.",
+    "stereoSeating": "Symphony StereoPanner seating: viola -0.65, violin -0.45, harp -0.25, oboe -0.10, clarinet +0.10, flute +0.25, trumpet +0.45, piccolo +0.65, contrabass 0.0.",
     "separation": "Peer chord alphabets stay at MIDI 62-93, inside each instrument +/-12 semitone sample shift, and at least 5 semitones above the chain-id bass at MIDI 45-57 (about 110-220 Hz)."
   },
   "silenceRule": "Peer instruments stay silent unless real /sync-frames payloads or /peers byte deltas exist. The Chain-ID bass loops only while the live feed is connected to at least one peer and audio is unmuted and running. Disconnect, idle 0-peer, stop, mute, and suspend schedule zero bass notes.",

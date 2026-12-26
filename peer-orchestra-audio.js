@@ -37,16 +37,25 @@ export const BASS_CYCLE_SEC=BASS_CYCLE_BEATS*BASS_BEAT_SEC;
 export const BASS_DORIAN_MIDI=[45,47,48,50,52,53,55,57];
 export const NIBBLE_MIDI=BASS_DORIAN_MIDI.concat(BASS_DORIAN_MIDI);
 export const PAYLOAD_MSG_TYPES=['headers','inv','block','tx'];
-export const PAYLOAD_QUEUE_CAP=1024;
+export const STRIPED_LANE_COUNT=8;
+export const STRIPED_BEAT_QUEUE_CAP=256;
+export const PAYLOAD_QUEUE_CAP=STRIPED_BEAT_QUEUE_CAP*STRIPED_LANE_COUNT;
 export const PAYLOAD_MAX_FRAME_NIBBLES=512;
 export const PAYLOAD_MAX_FRAME_CHORDS=342;
+export const PAYLOAD_MAX_FRAME_BEATS=43;
 export const PAYLOAD_STEP_SEC=0.2;
 export const PAYLOAD_BITS_PER_CHORD=6;
+export const PAYLOAD_BITS_PER_BEAT=STRIPED_LANE_COUNT*PAYLOAD_BITS_PER_CHORD;
 export const PAYLOAD_BITS_PER_SEC=30;
+export const STRIPED_THROUGHPUT_BPS=PAYLOAD_BITS_PER_BEAT/PAYLOAD_STEP_SEC;
+export const STRIPED_BYTES_PER_SEC=STRIPED_THROUGHPUT_BPS/8;
 export const CHORD_ALPHABET_SIZE=8;
 export const CHORD_VOICE_COUNT=4;
 export const CHORD_SYMBOL_COUNT=64;
 export const CHORD_VOICE_GAIN=1/Math.sqrt(CHORD_VOICE_COUNT);
+export const STRIPED_LANE_GAIN=1/Math.sqrt(STRIPED_LANE_COUNT);
+export const STRIPED_LIMITER_GAIN=0.37;
+export const STRIPED_PEER_GAIN=STRIPED_LANE_GAIN*STRIPED_LIMITER_GAIN;
 export const CHORD_DURATION_SEC=0.52;
 export const CHORD_FRAME_START_DURATION_SEC=0.56;
 export const HARP_CHORD_DURATION_SEC=0.48;
@@ -95,16 +104,39 @@ export const INSTRUMENTS={
   piccolo:{id:'piccolo',family:'woodwind',register:'high',role:'peer',rootMidi:91,rootHz:1567.98,file:SAMPLE_BASE+'piccolo-g5.mp3',pitchShiftSemitones:MAX_PITCH_SHIFT,fallbackType:'sine'}
 };
 
+export const SYMPHONY_PANS={
+  viola:-0.65,
+  violin:-0.45,
+  harp:-0.25,
+  oboe:-0.10,
+  clarinet:0.10,
+  flute:0.25,
+  trumpet:0.45,
+  piccolo:0.65,
+  contrabass:0
+};
+
 export const PEER_VOICES=[
-  {slot:0,instrument:'viola',family:'strings',register:'mid',tonicMidi:62,pan:-0.70,bandHz:[220,660]},
-  {slot:1,instrument:'violin',family:'strings',register:'mid',tonicMidi:62,pan:-0.50,bandHz:[220,660]},
-  {slot:2,instrument:'harp',family:'strings',register:'mid',tonicMidi:62,pan:-0.30,bandHz:[220,660]},
-  {slot:3,instrument:'trumpet',family:'brass',register:'mid-high',tonicMidi:74,pan:-0.10,bandHz:[440,1175]},
-  {slot:4,instrument:'oboe',family:'woodwind',register:'mid-high',tonicMidi:74,pan:0.10,bandHz:[440,1175]},
-  {slot:5,instrument:'clarinet',family:'woodwind',register:'mid-high',tonicMidi:74,pan:0.30,bandHz:[440,1175]},
-  {slot:6,instrument:'flute',family:'woodwind',register:'high',tonicMidi:74,pan:0.50,bandHz:[587,1175]},
-  {slot:7,instrument:'piccolo',family:'woodwind',register:'high',tonicMidi:86,pan:0.70,bandHz:[880,1760]}
+  {slot:0,instrument:'viola',family:'strings',register:'mid',tonicMidi:62,pan:SYMPHONY_PANS.viola,bandHz:[220,660]},
+  {slot:1,instrument:'violin',family:'strings',register:'mid',tonicMidi:62,pan:SYMPHONY_PANS.violin,bandHz:[220,660]},
+  {slot:2,instrument:'harp',family:'strings',register:'mid',tonicMidi:62,pan:SYMPHONY_PANS.harp,bandHz:[220,660]},
+  {slot:3,instrument:'trumpet',family:'brass',register:'mid-high',tonicMidi:74,pan:SYMPHONY_PANS.trumpet,bandHz:[440,1175]},
+  {slot:4,instrument:'oboe',family:'woodwind',register:'mid-high',tonicMidi:74,pan:SYMPHONY_PANS.oboe,bandHz:[440,1175]},
+  {slot:5,instrument:'clarinet',family:'woodwind',register:'mid-high',tonicMidi:74,pan:SYMPHONY_PANS.clarinet,bandHz:[440,1175]},
+  {slot:6,instrument:'flute',family:'woodwind',register:'high',tonicMidi:74,pan:SYMPHONY_PANS.flute,bandHz:[587,1175]},
+  {slot:7,instrument:'piccolo',family:'woodwind',register:'high',tonicMidi:86,pan:SYMPHONY_PANS.piccolo,bandHz:[880,1760]}
 ];
+
+export const STRIPED_LANES=PEER_VOICES.map((voice,lane)=>({
+  lane,
+  slot:voice.slot,
+  instrument:voice.instrument,
+  family:voice.family,
+  register:voice.register,
+  tonicMidi:voice.tonicMidi,
+  pan:voice.pan,
+  bandHz:voice.bandHz
+}));
 
 export const BASS_BEACON={
   instrument:'contrabass',
@@ -477,6 +509,16 @@ export function previousBassNoteGain(velocity,midi){
 
 export function bassChordGain(notes){
   return (Array.isArray(notes)?notes:[]).reduce((sum,note)=>sum+(Number(note?.gain)||0),0);
+}
+
+export function noteGainRms(notes){
+  const list=Array.isArray(notes)?notes:[];
+  if(!list.length)return 0;
+  return Math.sqrt(list.reduce((sum,note)=>sum+(Number(note?.gain)||0)**2,0));
+}
+
+export function stripedVoiceGainScale(){
+  return CHORD_VOICE_GAIN*STRIPED_PEER_GAIN;
 }
 
 export function estimateLimiterInputPeak({
@@ -857,6 +899,135 @@ export function decodePayloadNotes(notes,voice,expectedNibbles=null){
   return decodeChordsToPayload(grouped,voice,expectedNibbles);
 }
 
+export function stripedLaneVoice(lane){
+  const index=Number(lane);
+  if(!Number.isInteger(index)||index<0||index>=STRIPED_LANE_COUNT)throw Error('Striped lane must be an integer 0..7');
+  const voice=STRIPED_LANES[index];
+  return {...voice,peerId:index};
+}
+
+function chordFromPackedSymbol(item,voice){
+  const alphabet=chordAlphabetForVoice(voice);
+  const indices=chordIndicesForSymbol(item.value);
+  const pitches=indices.map(index=>alphabet[index]);
+  return {
+    ...item,
+    indices,
+    midis:pitches.map(pitch=>pitch.midi),
+    names:pitches.map(pitch=>pitch.name),
+    pitches
+  };
+}
+
+export function encodePayloadToStripedBeats(payloadHex){
+  const packed=packPayloadNibbles(payloadHex);
+  const beats=[];
+  for(const item of packed.symbols){
+    const lane=item.symbolIndex%STRIPED_LANE_COUNT;
+    const beatIndex=Math.floor(item.symbolIndex/STRIPED_LANE_COUNT);
+    if(!beats[beatIndex])beats[beatIndex]=[];
+    const voice=stripedLaneVoice(lane);
+    const chord=chordFromPackedSymbol(item,voice);
+    beats[beatIndex].push({
+      lane,
+      voice:voice.instrument,
+      instrument:voice.instrument,
+      symbol:chord.value,
+      midiNotes:chord.midis.slice(),
+      names:chord.names.slice(),
+      indices:chord.indices.slice(),
+      hex:chord.hex,
+      bitCount:chord.bitCount,
+      frameStart:beatIndex===0,
+      pan:voice.pan
+    });
+  }
+  return beats;
+}
+
+function stripedEntryIndices(entry){
+  if(Array.isArray(entry?.indices)&&entry.indices.length===CHORD_VOICE_COUNT)return entry.indices.map(Number);
+  const voice=stripedLaneVoice(entry?.lane);
+  const alphabet=chordAlphabetForVoice(voice);
+  const midiToIndex=new Map(alphabet.map(pitch=>[pitch.midi,pitch.index]));
+  const midis=Array.isArray(entry?.midiNotes)?entry.midiNotes:(Array.isArray(entry?.midis)?entry.midis:[]);
+  if(midis.length!==CHORD_VOICE_COUNT)throw Error('Each striped lane chord must contain 4 pitches');
+  return midis.map(midi=>{
+    const index=midiToIndex.get(Number(midi));
+    if(index==null)throw Error('Striped chord pitch is outside the lane 8-note alphabet');
+    return index;
+  }).sort((a,b)=>a-b);
+}
+
+export function decodeStripedBeatsToPayload(beats,expectedNibbles){
+  const list=Array.isArray(beats)?beats:[];
+  const bits=[];
+  for(const beat of list){
+    const entries=Array.isArray(beat)?beat.slice():(Array.isArray(beat?.lanes)?beat.lanes.slice():[]);
+    entries.sort((a,b)=>Number(a.lane)-Number(b.lane));
+    for(const entry of entries){
+      const indices=stripedEntryIndices(entry);
+      const value=symbolForChordIndices(indices);
+      if(entry.symbol!=null && Number(entry.symbol)!==value)throw Error('Striped lane symbol does not match its chord');
+      for(let bit=PAYLOAD_BITS_PER_CHORD-1;bit>=0;bit--)bits.push((value>>bit)&1);
+    }
+  }
+  if(expectedNibbles==null)return bitsToPayloadHex(bits);
+  return bitsToPayloadHex(bits,expectedNibbles);
+}
+
+export function planStripedLaneChord(frame,entry,beatIndex){
+  if(!frame||!entry)return {silent:true,notes:[]};
+  const voice=stripedLaneVoice(entry.lane);
+  const frameStart=Boolean(entry.frameStart||beatIndex===0) && PAYLOAD_MSG_TYPES.includes(frame.msg_type);
+  const envelope=envelopeForInstrument(voice.instrument);
+  const stagger=staggerForInstrument(voice.instrument);
+  const velocity=frameStart?0.17:0.11;
+  const frameStartDuration=voice.instrument==='harp'?HARP_FRAME_START_DURATION_SEC:CHORD_FRAME_START_DURATION_SEC;
+  const duration=frameStart?Math.max(envelope.duration,frameStartDuration):envelope.duration;
+  const midis=Array.isArray(entry.midiNotes)?entry.midiNotes:[];
+  if(midis.length!==CHORD_VOICE_COUNT)return {silent:true,notes:[]};
+  const notes=midis.map((midi,voiceIndex)=>{
+    const note=decorateNote({
+      midi,
+      delay:stagger[voiceIndex]||0,
+      duration,
+      attack:envelope.attack,
+      release:envelope.release,
+      loop:envelope.loop
+    },voice.instrument,voice.pan,velocity,stripedVoiceGainScale());
+    return {...note,accent:frameStart,voiceIndex,lane:entry.lane,beatIndex,symbol:entry.symbol};
+  });
+  return {
+    silent:false,
+    lane:entry.lane,
+    voice:voice.instrument,
+    instrument:voice.instrument,
+    symbol:entry.symbol,
+    midiNotes:midis.slice(),
+    frameStart,
+    notes
+  };
+}
+
+export function planStripedBeat(frame,beat,beatIndex=0){
+  if(!frame)return {silent:true,notes:[],plans:[],activeLanes:[]};
+  const entries=Array.isArray(beat)?beat:(Array.isArray(beat?.lanes)?beat.lanes:[]);
+  const plans=entries.map(entry=>planStripedLaneChord(frame,entry,beatIndex)).filter(plan=>!plan.silent);
+  const notes=plans.flatMap(plan=>plan.notes);
+  return {
+    silent:notes.length===0,
+    peerId:frame.peer_id,
+    msgType:frame.msg_type,
+    beatIndex,
+    byteLen:frame.byte_len??frame.payload_hex.length/2,
+    activeLanes:plans.map(plan=>plan.lane),
+    accent:beatIndex===0 && PAYLOAD_MSG_TYPES.includes(frame.msg_type),
+    notes,
+    plans
+  };
+}
+
 export function planPayloadChord(frame,voice,chordIndex){
   if(!frame||!voice)return {silent:true,notes:[]};
   const chords=encodePayloadToChords(frame.payload_hex,voice);
@@ -963,31 +1134,29 @@ export function validateSyncFrames(payload){
 }
 
 export function createPayloadQueue(){
-  return {byPeer:new Map(),active:null};
+  return {beats:[],active:null};
 }
 
-export function enqueuePayloadFrame(queue,frame,voice){
-  if(!queue||!frame||!voice)return queue;
-  const chords=encodePayloadToChords(frame.payload_hex,voice);
-  const current=queue.byPeer.get(frame.peer_id)||[];
-  const incoming=chords.map((chord,index)=>({
-    peerId:frame.peer_id,
-    voice,
+export function enqueuePayloadFrame(queue,frame){
+  if(!queue||!frame)return queue;
+  if(!Array.isArray(queue.beats))queue.beats=[];
+  const striped=encodePayloadToStripedBeats(frame.payload_hex);
+  const incoming=striped.map((lanes,beatIndex)=>({
     frame,
-    chordIndex:index,
-    chordCount:chords.length,
+    beatIndex,
+    beatCount:striped.length,
     nibbleCount:frame.payload_hex.length,
     byteLen:frame.byte_len??frame.payload_hex.length/2,
-    chord
+    lanes,
+    frameStart:beatIndex===0
   }));
-  const next=trimPayloadQueue(current.concat(incoming));
-  queue.byPeer.set(frame.peer_id,next);
+  queue.beats=trimStripedBeatQueue((queue.beats||[]).concat(incoming));
   return queue;
 }
 
-function trimPayloadQueue(items){
+function trimStripedBeatQueue(items){
   let next=items;
-  while(next.length>PAYLOAD_QUEUE_CAP){
+  while(next.length>STRIPED_BEAT_QUEUE_CAP){
     const oldestSeq=next[0]?.frame?.seq;
     const remaining=next.filter(item=>item.frame?.seq!==oldestSeq);
     if(!remaining.length)break;
@@ -997,47 +1166,45 @@ function trimPayloadQueue(items){
 }
 
 export function dequeuePayloadNotes(queue){
-  if(!queue)return {silent:true,notes:[],active:null,plans:[]};
-  const plans=[];
-  for(const [peerId,items] of queue.byPeer){
-    if(!items.length)continue;
-    const item=items.shift();
-    const plan=planPayloadChord(item.frame,item.voice,item.chordIndex);
-    if(!plan.silent){
-      plans.push({...plan,item});
-      queue.active={
-        peerId,
-        instrument:item.voice.instrument,
-        msgType:item.frame.msg_type,
-        byteLen:item.frame.byte_len,
-        payloadHex:item.frame.payload_hex,
-        chordIndex:item.chordIndex+1,
-        chordCount:item.chordCount,
-        nibbleCount:item.nibbleCount,
-        bitsPerSec:PAYLOAD_BITS_PER_SEC
-      };
-    }
-    if(!items.length)queue.byPeer.delete(peerId);
+  if(!queue||!Array.isArray(queue.beats)||!queue.beats.length){
+    if(queue)queue.active=null;
+    return {silent:true,notes:[],active:null,plans:[]};
   }
-  const notes=plans.flatMap(plan=>plan.notes);
-  return {silent:notes.length===0,notes,active:queue.active,plans};
+  const item=queue.beats.shift();
+  const plan=planStripedBeat(item.frame,item.lanes,item.beatIndex);
+  if(plan.silent){
+    queue.active=null;
+    return {silent:true,notes:[],active:null,plans:[]};
+  }
+  queue.active={
+    peerId:item.frame.peer_id,
+    msgType:item.frame.msg_type,
+    byteLen:item.frame.byte_len,
+    payloadHex:item.frame.payload_hex,
+    beatIndex:item.beatIndex+1,
+    beatCount:item.beatCount,
+    nibbleCount:item.nibbleCount,
+    activeLanes:plan.activeLanes,
+    lanes:STRIPED_LANE_COUNT,
+    bitsPerBeat:PAYLOAD_BITS_PER_BEAT,
+    bitsPerSec:STRIPED_THROUGHPUT_BPS
+  };
+  return {silent:false,notes:plan.notes,active:queue.active,plans:plan.plans,beat:item};
 }
 
 export function payloadQueueSize(queue){
   if(!queue)return 0;
-  let total=0;
-  for(const items of queue.byPeer.values())total+=items.length;
-  return total;
+  if(Array.isArray(queue.beats))return queue.beats.length;
+  return 0;
 }
 
 export function formatPayloadReadout(active){
   if(!active)return 'Waiting for sync frames';
   const hex=String(active.payloadHex||'');
   const preview=hex.length>8?`${hex.slice(0,8)}…`:hex;
-  const instrument=active.instrument?active.instrument[0].toUpperCase()+active.instrument.slice(1):'Voice';
-  const chordIndex=active.chordIndex??active.nibbleIndex??0;
-  const chordCount=active.chordCount??active.nibbleCount??0;
-  return `Peer #${active.peerId} · ${instrument} 4-voice · ${active.msgType} · ${active.byteLen} B · ${preview} · chord ${chordIndex}/${chordCount} · ${PAYLOAD_BITS_PER_SEC} bps`;
+  const beatIndex=active.beatIndex??0;
+  const beatCount=active.beatCount??0;
+  return `8-Lane Orchestra · Peer #${active.peerId} · ${active.msgType} · ${active.byteLen} B · ${preview} · beat ${beatIndex}/${beatCount} · ${STRIPED_THROUGHPUT_BPS} bps`;
 }
 
 export function codebookDocument(){
@@ -1078,7 +1245,7 @@ export function codebookDocument(){
     };
   }
   return {
-    version:4,
+    version:5,
     license:'CC0-1.0',
     sampleLibrary:'Versilian Studios VSCO 2 Community Edition',
     upstream:'https://github.com/sgossner/VSCO-2-CE',
@@ -1126,16 +1293,31 @@ export function codebookDocument(){
     },
     payload_stream:{
       source:'GET /sync-frames?after=<seq> sibling of a /peers feed URL',
-      unit:'6-bit symbol, one 4-voice D Dorian chord from an 8-note instrument alphabet',
+      unit:'6-bit symbol, one 4-voice D Dorian chord from an 8-note instrument alphabet, striped across 8 orchestra lanes',
       alphabet:'8-note one-octave D Dorian pitch alphabet per peer instrument, kept inside +/-12 semitones of the sample root and at or above MIDI 62',
+      lanes:STRIPED_LANE_COUNT,
+      bitsPerBeat:PAYLOAD_BITS_PER_BEAT,
+      throughputBps:STRIPED_THROUGHPUT_BPS,
+      bytesPerSec:STRIPED_BYTES_PER_SEC,
+      laneMap:STRIPED_LANES.map(lane=>({
+        lane:lane.lane,
+        instrument:lane.instrument,
+        pan:lane.pan,
+        alphabet:PEER_CHORD_ALPHABETS[lane.instrument]
+      })),
+      stereoPan:SYMPHONY_PANS,
+      partialBeatRule:'When a frame ends with fewer than 8 symbols, only lanes 0..(remainder-1) play. Remaining lanes stay strictly silent with zero padding chords.',
       codec:{
         bitsPerChord:PAYLOAD_BITS_PER_CHORD,
         symbolRange:[0,63],
         packing:'payload_hex nibbles become a bitstream, 4 bits per nibble, most-significant bit first. Each chord consumes the next 6 bits as an integer 0..63.',
         leftoverRule:'If the bitstream length is not a multiple of 6, pad the final symbol trailing bits with 0 and slice decoded hex back to the exact nibbleCount / byteLen.',
         mapping:'Deterministic consonant table of 64 unique 4-index subsets of 0..7. Rank all C(8,4)=70 combinations by fewer adjacent 1-step pairs, then larger minimum adjacent spacing, then wider span, then lexicographic index order. Keep the first 64. Decode looks up the sorted 4-index chord in that table.',
-        encode:'encodePayloadToChords(payloadHex, voice)',
-        decode:'decodeChordsToPayload(chords, voice, expectedNibbles)',
+        stripe:'lane = symbolIndex % 8, beatIndex = floor(symbolIndex / 8). Each 200 ms orchestral beat plays every active lane at once.',
+        encode:'encodePayloadToStripedBeats(payloadHex)',
+        decode:'decodeStripedBeatsToPayload(beats, expectedNibbles)',
+        laneEncode:'encodePayloadToChords(payloadHex, voice)',
+        laneDecode:'decodeChordsToPayload(chords, voice, expectedNibbles)',
         bijective:true,
         lossless:true,
         tableLength:CHORD_SYMBOL_TABLE.length,
@@ -1144,23 +1326,28 @@ export function codebookDocument(){
         alphabets:PEER_CHORD_ALPHABETS
       },
       frameStartAccent:PAYLOAD_MSG_TYPES,
-      pace:'200 ms per chord, 30 bits/sec per peer',
+      pace:'200 ms per 8-lane orchestral beat, 48 bits/beat, 240 bits/sec',
       stepSec:PAYLOAD_STEP_SEC,
-      bitsPerSec:PAYLOAD_BITS_PER_SEC,
+      bitsPerSec:STRIPED_THROUGHPUT_BPS,
       chordDurationSec:CHORD_DURATION_SEC,
       frameStartDurationSec:CHORD_FRAME_START_DURATION_SEC,
       harpChordDurationSec:HARP_CHORD_DURATION_SEC,
       harpFrameStartDurationSec:HARP_FRAME_START_DURATION_SEC,
       voiceGain:CHORD_VOICE_GAIN,
+      laneGain:STRIPED_LANE_GAIN,
+      limiterGain:STRIPED_LIMITER_GAIN,
+      stripedPeerGain:STRIPED_PEER_GAIN,
       staggerSec:VOICE_STAGGER_SEC,
       harpStaggerSec:HARP_STAGGER_SEC,
       envelopes:INSTRUMENT_ENVELOPES,
-      queueCap:PAYLOAD_QUEUE_CAP,
+      queueCap:STRIPED_BEAT_QUEUE_CAP,
+      queueCapChords:PAYLOAD_QUEUE_CAP,
       maxFrameNibbles:PAYLOAD_MAX_FRAME_NIBBLES,
       maxFrameChords:PAYLOAD_MAX_FRAME_CHORDS,
-      overflowRule:'When the per-peer queue exceeds the cap, drop oldest whole frames by frame seq. Never truncate a single valid 80-byte headers or 256-byte tx frame.',
-      silenceRule:'Peer voices schedule zero notes unless real /sync-frames payloads or /peers byte deltas exist.',
-      decodeHint:'A listener identifies the peer instrument, reads each 200 ms 4-voice chord through that voice 8-note alphabet and the 64-entry consonant table, unpacks 6 bits, then slices to the recorded nibbleCount.'
+      maxFrameBeats:PAYLOAD_MAX_FRAME_BEATS,
+      overflowRule:'When the shared striped beat queue exceeds 256 beats, drop oldest whole frames by frame seq. Never truncate a single valid 80-byte headers frame (14 beats) or 256-byte tx frame (43 beats).',
+      silenceRule:'All 8 peer lanes schedule zero notes unless real /sync-frames payloads exist. /peers byte deltas may still play motif notes. Idle, mute, suspend, disconnect, 0 peers, and counter reset keep the striped queue silent.',
+      decodeHint:'A listener reads each 200 ms beat as up to eight simultaneous 4-voice chords, one per orchestra lane, maps each lane chord through that instrument 8-note alphabet and the 64-entry consonant table, unpacks 6 bits per lane, then slices to the recorded nibbleCount.'
     },
     peer_voices:PEER_VOICES.map(voice=>({
       ...voice,
@@ -1190,7 +1377,8 @@ export function codebookDocument(){
       releaseFollowsNoteDuration:true,
       peerInstruments:INSTRUMENT_ENVELOPES,
       chordVoiceGain:CHORD_VOICE_GAIN,
-      legatoOverlap:'Each 4-voice chord holds about 520 ms for strings, winds, and brass, and 480 ms for harp, across the 200 ms step so consecutive chords crossfade without cutting the harp sample short.'
+      legatoOverlap:'Each 4-voice chord holds about 520 ms for strings, winds, and brass, and 480 ms for harp, across the 200 ms striped beat so consecutive chords crossfade without cutting the harp sample short.',
+      stripedVoiceGain:stripedVoiceGainScale()
     },
     psychoacoustics:{
       lowpassHz:LOWPASS_HZ,
@@ -1205,6 +1393,8 @@ export function codebookDocument(){
       registerGain:'lows below MIDI 55 and highs above MIDI 76 receive a small Fletcher-Munson lift',
       bassMix:'Chain-ID contrabass plays at twice the previous linear gain (+6 dB) relative to peer voices. Mix headroom keeps the master limiter clean on phone speakers.',
       chordMix:'Each of the 4 chord voices is scaled by 1/sqrt(4)=0.5 so a peer chord keeps the previous single-note RMS and does not bury the doubled Chain-ID bass.',
+      stripedMix:'Each striped lane chord is scaled by 1/sqrt(8)≈0.354 on top of the 4-voice 0.5 gain, then by 0.37 limiter headroom, so all 8 lanes together stay balanced against the 2× Chain-ID contrabass and clean under the -3 dB master limiter.',
+      stereoSeating:'Symphony StereoPanner seating: viola -0.65, violin -0.45, harp -0.25, oboe -0.10, clarinet +0.10, flute +0.25, trumpet +0.45, piccolo +0.65, contrabass 0.0.',
       separation:'Peer chord alphabets stay at MIDI 62-93, inside each instrument +/-12 semitone sample shift, and at least 5 semitones above the chain-id bass at MIDI 45-57 (about 110-220 Hz).'
     },
     silenceRule:'Peer instruments stay silent unless real /sync-frames payloads or /peers byte deltas exist. The Chain-ID bass loops only while the live feed is connected to at least one peer and audio is unmuted and running. Disconnect, idle 0-peer, stop, mute, and suspend schedule zero bass notes.',
