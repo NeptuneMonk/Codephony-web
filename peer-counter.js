@@ -1,7 +1,73 @@
-import {compare} from './peer-counter-engine.js';
-const input=document.querySelector('#snapshot'),status=document.querySelector('#status'),summary=document.querySelector('#summary'),eventsEl=document.querySelector('#events');let previous=null,audio=null;
-const pitches={inv:0,getdata:2,headers:4,getheaders:5,block:7,cmpctblock:9,ping:11,pong:12,addr:14,addrv2:14,tx:16,blocktxn:18,getblocktxn:19};
-function play(e,i){if(!audio)return;const t=audio.currentTime+i*.12,osc=audio.createOscillator(),gain=audio.createGain();osc.type=e.direction==='sent'?'sine':'triangle';osc.frequency.value=196*Math.pow(2,((pitches[e.type]??0)+(e.id%9)*2)/12);gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(.12,t+.025);gain.gain.exponentialRampToValueAtTime(.0001,t+.18);osc.connect(gain).connect(audio.destination);osc.start(t);osc.stop(t+.2);}
-document.querySelector('#audio').addEventListener('click',async()=>{try{audio??=new(window.AudioContext||window.webkitAudioContext)();await audio.resume();status.textContent='Audio ready.';}catch(e){status.textContent=e.message;}});
-document.querySelector('#reset').addEventListener('click',()=>{previous=null;input.value='';eventsEl.replaceChildren();summary.textContent='No peers yet.';status.textContent='Waiting for baseline.';});
-document.querySelector('#process').addEventListener('click',()=>{try{const current=JSON.parse(input.value);const result=compare(previous,current);previous=current;input.value='';summary.textContent=`${result.active} negotiated / ${result.total} peer entries. Addresses hidden.`;eventsEl.replaceChildren();result.events.slice(0,60).forEach((e,i)=>{const li=document.createElement('li');li.textContent=`Peer ${e.id}: ${e.direction} ${e.type} (+${e.bytes} bytes)`;eventsEl.append(li);play(e,i);});status.textContent=result.events.length?`${result.events.length} observed counter increases (${Math.min(60,result.events.length)} played).`:'Baseline updated. No comparable activity.';}catch(e){status.textContent='Invalid snapshot: '+e.message;}});
+import {compare,validateFeed,planBurst} from './peer-counter-engine.js';
+import {createPeerAudio,bindAudioControls,playbackSummary} from './peer-audio.js';
+
+const input=document.querySelector('#snapshot');
+const status=document.querySelector('#status');
+const summary=document.querySelector('#summary');
+const eventsEl=document.querySelector('#events');
+const truncation=document.querySelector('#truncation');
+const audio=createPeerAudio();
+bindAudioControls({
+  audio,
+  volumeEl:document.querySelector('#volume'),
+  readoutEl:document.querySelector('#volume-readout'),
+  muteEl:document.querySelector('#mute'),
+  resumeEl:document.querySelector('#resume-audio'),
+  statusEl:status
+});
+let previous=null;
+
+document.querySelector('#audio').addEventListener('click',async()=>{
+  try{
+    await audio.start();
+    status.textContent='Audio ready.';
+  }catch(e){
+    status.textContent=e.message;
+  }
+});
+
+document.querySelector('#reset').addEventListener('click',()=>{
+  previous=null;
+  input.value='';
+  eventsEl.replaceChildren();
+  summary.textContent='No peers yet.';
+  truncation.hidden=true;
+  status.textContent='Waiting for baseline.';
+});
+
+document.querySelector('#process').addEventListener('click',()=>{
+  try{
+    const parsed=JSON.parse(input.value);
+    const current=validateFeed(parsed,{strict:false});
+    const result=compare(previous,current);
+    previous=current;
+    input.value='';
+    summary.textContent=`${result.active} negotiated / ${result.total} peer entries. Addresses hidden.`;
+    const plan=planBurst(result.events);
+    eventsEl.replaceChildren();
+    plan.events.forEach(e=>{
+      const li=document.createElement('li');
+      li.textContent=`Peer ${e.id}: ${e.direction} ${e.type} (+${e.bytes} bytes)`;
+      eventsEl.append(li);
+    });
+    if(plan.truncated){
+      truncation.hidden=false;
+      truncation.textContent=`Showing ${plan.played} of ${plan.total} counter increases; ${plan.omitted} omitted to keep the burst playable.`;
+    }else{
+      truncation.hidden=true;
+      truncation.textContent='';
+    }
+    if(result.baseline){
+      status.textContent='Silent baseline captured. Paste a newer snapshot to hear changes.';
+    }else if(result.events.length){
+      const audioResult=audio.playBurst(plan);
+      status.textContent=`${result.events.length} observed counter increases (${playbackSummary(plan,audioResult)}).`;
+    }else if(result.resets){
+      status.textContent=`${result.resets} peer counter reset${result.resets===1?'':'s'} re-baselined silently.`;
+    }else{
+      status.textContent='Baseline updated. No comparable activity.';
+    }
+  }catch(e){
+    status.textContent='Invalid snapshot: '+e.message;
+  }
+});

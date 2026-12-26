@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readdirSync, readFileSync, statSync} from 'node:fs';
+import {join, extname} from 'node:path';
+
+const ROOT=new URL('..', import.meta.url).pathname;
+const SKIP=new Set(['.git','node_modules']);
+
+function walk(dir, files=[]){
+  for(const name of readdirSync(dir)){
+    if(SKIP.has(name))continue;
+    const path=join(dir,name);
+    const st=statSync(path);
+    if(st.isDirectory())walk(path, files);
+    else files.push(path);
+  }
+  return files;
+}
+
+test('repository contains no sample audio files or Philharmonia sample URLs', ()=>{
+  const files=walk(ROOT);
+  for(const file of files){
+    assert.equal(['.mp3','.wav','.ogg','.flac','.aac'].includes(extname(file).toLowerCase()), false, file);
+    if(file.includes('/tests/'))continue;
+    if(['.html','.js','.css','.md','.json','.yml','.yaml'].includes(extname(file))){
+      const text=readFileSync(file,'utf8');
+      assert.equal(/philharmonia.*\.(mp3|wav|ogg)/i.test(text), false, file);
+      assert.equal(/\.(mp3|wav|ogg)(\?|"|'|\s|$)/i.test(text), false, file);
+    }
+  }
+});
+
+test('public JS does not embed credentials or raw IPv4 addresses', ()=>{
+  const files=walk(ROOT).filter(f=>['.js','.html'].includes(extname(f))&&!f.includes('/tests/'));
+  const secret=/(api[_-]?key|access[_-]?token|cf-access|client_secret|authorization:\s*bearer)/i;
+  const ipv4=/\b(?:\d{1,3}\.){3}\d{1,3}\b/;
+  for(const file of files){
+    const text=readFileSync(file,'utf8');
+    assert.equal(secret.test(text), false, file);
+    assert.equal(ipv4.test(text), false, file);
+    if(file.endsWith('peer-live.js'))assert.match(text, /credentials:\s*'omit'/);
+  }
+});
+
+test('HTML page links resolve to files in the repository', ()=>{
+  const pages=['index.html','peer-live.html','peer-counter.html','live.html'];
+  for(const page of pages){
+    const html=readFileSync(join(ROOT,page),'utf8');
+    const hrefs=[...html.matchAll(/\b(?:href|src)="([^"]+)"/g)].map(m=>m[1]);
+    for(const href of hrefs){
+      if(/^(https?:|mailto:|#)/.test(href))continue;
+      const target=href.split('#')[0];
+      if(!target)continue;
+      assert.equal(statSync(join(ROOT,target)).isFile(), true, `${page} -> ${href}`);
+    }
+  }
+  assert.equal(statSync(join(ROOT,'live.js'), {throwIfNoEntry:false}), undefined);
+});
+
+test('homepage labels simulation honestly and links to real modes', ()=>{
+  const html=readFileSync(join(ROOT,'index.html'),'utf8');
+  assert.match(html, /Simulated score events/);
+  assert.doesNotMatch(html, /Live score events/);
+  assert.match(html, /href="peer-live.html"/);
+  assert.match(html, /href="peer-counter.html"/);
+});

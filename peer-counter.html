@@ -1,1 +1,46 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Codephony | Real peer activity</title><link rel="stylesheet" href="style.css"></head><body><header><h1>Real peer activity orchestra</h1><p>Paste successive getpeerinfo JSON snapshots from your node. Processed entirely in this browser, never uploaded. No third-party audio samples are used.</p><div class="actions"><button id="audio">Enable sound</button><button id="reset">Reset</button><a href="index.html">Home</a></div><p id="status" role="status">Waiting for baseline.</p></header><main><section class="panel"><label for="snapshot">getpeerinfo JSON array</label><textarea id="snapshot" rows="10" style="width:100%;box-sizing:border-box" spellcheck="false"></textarea><button id="process">Process snapshot</button><p>First snapshot is silent. Paste a newer snapshot to hear changes in cumulative message-byte counters. These are not individual message counts or verified request-response pairs.</p></section><section class="panel"><h2>Observed changes</h2><p id="summary">No peers yet.</p><ol id="events" aria-live="polite"></ol></section></main><script type="module" src="peer-counter.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Codephony | Manual Counter</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="app-page">
+  <header>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="index.html">Home</a>
+      <a href="peer-live.html">Live Peer Orchestra</a>
+    </nav>
+    <h1>Manual peer counter orchestra</h1>
+    <p>Paste successive sanitized or local getpeerinfo JSON snapshots from your node. Processed entirely in this browser, never uploaded. Unsafe fields such as addresses are stripped before comparison. No third-party audio samples are used.</p>
+    <div class="actions">
+      <button id="audio" type="button">Enable sound</button>
+      <button id="reset" type="button">Reset</button>
+    </div>
+    <div class="audio-controls">
+      <label for="volume">Master volume</label>
+      <input id="volume" type="range" min="0" max="100" value="80" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" aria-label="Master volume">
+      <span id="volume-readout" aria-live="polite">80%</span>
+      <button id="mute" type="button" aria-pressed="false">Mute</button>
+      <button id="resume-audio" type="button" hidden>Tap to resume audio</button>
+    </div>
+    <p id="status" role="status">Waiting for baseline.</p>
+  </header>
+  <main>
+    <section class="panel">
+      <label for="snapshot">getpeerinfo JSON array</label>
+      <textarea id="snapshot" rows="10" style="width:100%;box-sizing:border-box" spellcheck="false"></textarea>
+      <button id="process" type="button">Process snapshot</button>
+      <p>First snapshot is silent. Paste a newer snapshot to hear changes in cumulative message-byte counters. These are not individual message counts or verified request-response pairs.</p>
+    </section>
+    <section class="panel">
+      <h2>Observed changes</h2>
+      <p id="summary">No peers yet.</p>
+      <ol id="events" aria-live="polite"></ol>
+      <p id="truncation" class="truncation" hidden></p>
+    </section>
+  </main>
+  <script type="module" src="peer-counter.js"></script>
+</body>
+</html>
