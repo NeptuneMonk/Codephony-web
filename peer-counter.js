@@ -1,7 +1,7 @@
 import {compare,validateFeed} from './peer-counter-engine.js';
 import {createPeerAudio,bindAudioControls,playbackSummary} from './peer-audio.js';
 import {
-  assignPeerVoices,planOrchestraBurst,CHAINS,ELEKTRON_MAGIC
+  assignPeerVoices,planOrchestraBurst,CHAINS,ELEKTRON_MAGIC,createVoiceSlotMap
 } from './peer-orchestra-audio.js';
 
 const input=document.querySelector('#snapshot');
@@ -25,6 +25,7 @@ bindAudioControls({
 let previous=null;
 let beaconIndex=0;
 let lastActivity=new Map();
+let slotMap=createVoiceSlotMap();
 
 function renderBeacon(plan=null){
   beaconChain.textContent=`${CHAINS.elektron.name} · ${ELEKTRON_MAGIC}`;
@@ -38,7 +39,7 @@ function renderBeacon(plan=null){
 }
 
 function renderRoster(rows=[],events=[]){
-  const voices=assignPeerVoices(rows.map(row=>row.id));
+  const voices=assignPeerVoices(rows.map(row=>row.id),slotMap);
   const voiceByPeer=new Map(voices.map(voice=>[voice.peerId,voice]));
   for(const event of events){
     lastActivity.set(event.id,`${event.direction} ${event.type} (+${event.bytes} B)`);
@@ -82,6 +83,7 @@ document.querySelector('#reset').addEventListener('click',()=>{
   previous=null;
   beaconIndex=0;
   lastActivity=new Map();
+  slotMap=createVoiceSlotMap();
   input.value='';
   eventsEl.replaceChildren();
   summary.textContent='No peers yet.';
@@ -102,7 +104,8 @@ document.querySelector('#process').addEventListener('click',()=>{
     const plan=planOrchestraBurst(result.events,{
       peerIds:current.map(row=>row.id),
       magic:ELEKTRON_MAGIC,
-      beaconStep:beaconIndex
+      beaconStep:beaconIndex,
+      slotMap
     });
     eventsEl.replaceChildren();
     plan.events.forEach(e=>{
@@ -124,7 +127,8 @@ document.querySelector('#process').addEventListener('click',()=>{
       renderBeacon(null);
     }else if(result.events.length){
       const audioResult=audio.playBurst(plan);
-      beaconIndex=plan.nextBeaconStep;
+      const state=audio.getState();
+      if(!state.muted&&state.contextState==='running')beaconIndex=plan.nextBeaconStep;
       renderBeacon(plan);
       status.textContent=`${result.events.length} observed counter increases (${playbackSummary(plan,audioResult)}).`;
     }else if(result.resets){

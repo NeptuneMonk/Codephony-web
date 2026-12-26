@@ -9,6 +9,7 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
   let volume=0.8,muted=false,voices=0,active=false;
   let samples=new Map(),sampleState='idle',sampleError=null,loadPromise=null;
   const stateListeners=new Set();
+  const playing=new Set();
 
   function applyGain(){
     if(!master||!ctx)return;
@@ -53,7 +54,10 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     ctx=new Ctor();
     buildGraph(ctx);
     applyGain();
-    ctx.addEventListener('statechange',notify);
+    ctx.addEventListener('statechange',()=>{
+      if(ctx&&ctx.state!=='running')stopAll();
+      notify();
+    });
     return ctx;
   }
 
@@ -119,9 +123,18 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     return ctx;
   }
 
+  function stopAll(){
+    for(const node of playing){
+      try{node.stop();}catch{}
+      try{node.disconnect();}catch{}
+    }
+    playing.clear();
+    voices=0;
+  }
+
   async function stop(){
     active=false;
-    voices=0;
+    stopAll();
     samples=new Map();
     sampleState='idle';
     sampleError=null;
@@ -142,6 +155,7 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
 
   function setMuted(next){
     muted=Boolean(next);
+    if(muted)stopAll();
     applyGain();
     notify();
   }
@@ -169,6 +183,7 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     pan.connect(filter);
     osc.start(when);
     osc.stop(when+note.duration+0.03);
+    playing.add(osc);
     return {nodes:[osc,gain,pan],ended:osc};
   }
 
@@ -188,6 +203,7 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     pan.connect(filter);
     src.start(when);
     src.stop(when+playDur+0.02);
+    playing.add(src);
     return {nodes:[src,gain,pan],ended:src};
   }
 
@@ -204,6 +220,7 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
       const played=buffer?playSampleNote(note,when,buffer):playSynthNote(note,when);
       pending.push(...played.nodes);
       played.ended.onended=()=>{
+        playing.delete(played.ended);
         remaining--;
         if(remaining<=0)releaseVoice(pending);
       };
@@ -245,7 +262,11 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     return ()=>stateListeners.delete(fn);
   }
 
-  return {start,resume,stop,play,playBurst,setVolume,setMuted,getState,onStateChange,ensure,loadSamples};
+  function isAudible(){
+    return Boolean(active&&!muted&&ctx&&ctx.state==='running');
+  }
+
+  return {start,resume,stop,stopAll,play,playNotes,playBurst,setVolume,setMuted,getState,isAudible,onStateChange,ensure,loadSamples};
 }
 
 export function playbackSummary(plan,audioResult){
