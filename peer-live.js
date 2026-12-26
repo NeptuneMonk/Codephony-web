@@ -2,7 +2,7 @@ import {
   validateFeed,planBurst,createFeedSession,applyPollFailure,applyPollSuccess,
   feedFreshness,POLL_INTERVAL_MS,FETCH_TIMEOUT_MS
 } from './peer-counter-engine.js';
-import {createPeerAudio,bindAudioControls} from './peer-audio.js';
+import {createPeerAudio,bindAudioControls,playbackSummary} from './peer-audio.js';
 
 const endpoint=document.querySelector('#endpoint');
 const status=document.querySelector('#status');
@@ -80,7 +80,9 @@ function renderEvents(result){
 }
 
 function httpsEndpoint(){
-  const url=new URL(endpoint.value);
+  let url;
+  try{url=new URL(endpoint.value);}
+  catch{throw Error('Enter a valid HTTPS feed URL');}
   if(url.protocol!=='https:')throw Error('HTTPS feed required');
   return url.href;
 }
@@ -126,8 +128,7 @@ async function poll(){
       status.textContent='Connected. Silent baseline captured; listening for new activity.';
     }else if(result.events.length){
       const audioResult=audio.playBurst(plan);
-      const capped=plan.truncated||audioResult.dropped?` (${plan.played} shown`+(audioResult.dropped?`, ${audioResult.dropped} not played`: '')+')':'';
-      status.textContent=`${result.events.length} observed counter increases${capped}`;
+      status.textContent=`${result.events.length} observed counter increases (${playbackSummary(plan,audioResult)})`;
     }else if(result.resets){
       status.textContent=`Connected. ${result.resets} peer counter reset${result.resets===1?'':'s'} re-baselined silently.`;
     }else{

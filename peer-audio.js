@@ -108,11 +108,17 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
 
   function playBurst(plan){
     let scheduled=0,dropped=0;
+    const state=getState();
     for(let i=0;i<plan.events.length;i++){
       if(play(plan.events[i],i*plan.spacing))scheduled++;
       else dropped++;
     }
-    return {scheduled,dropped,truncated:plan.truncated||dropped>0,omitted:plan.omitted+dropped};
+    let reason='played';
+    if(plan.truncated)reason='capped';
+    else if(state.muted)reason='muted';
+    else if(state.contextState!=='running')reason='audio-not-running';
+    else if(dropped)reason='voice-cap';
+    return {scheduled,dropped,truncated:plan.truncated,omitted:plan.omitted,reason};
   }
 
   function onStateChange(fn){
@@ -121,6 +127,15 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
   }
 
   return {start,resume,stop,play,playBurst,setVolume,setMuted,getState,onStateChange,ensure};
+}
+
+export function playbackSummary(plan,audioResult){
+  const parts=[`${audioResult.scheduled} played`];
+  if(plan.truncated)parts.push(`burst capped, ${plan.omitted} omitted`);
+  else if(audioResult.reason==='muted')parts.push('muted');
+  else if(audioResult.reason==='audio-not-running')parts.push('enable sound to hear notes');
+  else if(audioResult.reason==='voice-cap')parts.push(`${audioResult.dropped} dropped at voice cap`);
+  return parts.join(', ');
 }
 
 export function bindAudioControls({audio,volumeEl,readoutEl,muteEl,resumeEl,statusEl}){

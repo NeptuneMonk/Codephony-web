@@ -1,5 +1,5 @@
 import {compare,validateFeed,planBurst} from './peer-counter-engine.js';
-import {createPeerAudio,bindAudioControls} from './peer-audio.js';
+import {createPeerAudio,bindAudioControls,playbackSummary} from './peer-audio.js';
 
 const input=document.querySelector('#snapshot');
 const status=document.querySelector('#status');
@@ -61,7 +61,7 @@ document.querySelector('#process').addEventListener('click',()=>{
       status.textContent='Silent baseline captured. Paste a newer snapshot to hear changes.';
     }else if(result.events.length){
       const audioResult=audio.playBurst(plan);
-      status.textContent=`${result.events.length} observed counter increases (${audioResult.scheduled} played`+(plan.truncated||audioResult.dropped?`, burst capped`:'')+').';
+      status.textContent=`${result.events.length} observed counter increases (${playbackSummary(plan,audioResult)}).`;
     }else if(result.resets){
       status.textContent=`${result.resets} peer counter reset${result.resets===1?'':'s'} re-baselined silently.`;
     }else{
