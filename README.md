@@ -17,7 +17,7 @@ After merging the PR: repository **Settings → Pages → Build and deployment �
 
 - The homepage demo uses **temporary synthesized tones** and **simulated network events**, explicitly labeled. It is not a live Elektron monitor.
 - Live Peer Orchestra and Manual Counter play compact CC0 1.0 VSCO 2 CE orchestral samples from `samples/vsco2-cc0/`. Synth tones remain as an automatic fallback while samples load or if a file fails to decode.
-- Mapping is deterministic: each connected peer receives its own distinct mid/upper instrument, message type and direction select a documented motif on that instrument, and byte delta sets velocity. A dedicated contrabass Chain-ID bass line encodes the 4-byte network magic and advances only on real traffic. The machine-readable map is `samples/vsco2-cc0/acoustic-codebook.json`.
+- Mapping is deterministic: each connected peer keeps a sticky distinct mid/upper instrument, message type and direction select a documented motif on that instrument, and byte delta sets velocity. Live Peer Orchestra also streams real `/sync-frames` payload nibbles on those same instruments. A dedicated contrabass Chain-ID bass line loops a 2-bar phone-audible groove for the 4-byte network magic plus CRC-4 checksum while at least one live peer is connected. The machine-readable map is `samples/vsco2-cc0/acoustic-codebook.json`.
 - The real Philharmonia MP3s are **not** included. They remain in the private development repository because Philharmonia permits musical compositions but restricts redistribution of raw recordings as samples or a sampler instrument.
 - Live peer-counter listening requires a separately deployed, secured, sanitized HTTPS feed. Never embed RPC credentials, Access secrets, or peer IPs in the public website.
 

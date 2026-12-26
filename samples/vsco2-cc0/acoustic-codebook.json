@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "license": "CC0-1.0",
   "sampleLibrary": "Versilian Studios VSCO 2 Community Edition",
   "upstream": "https://github.com/sgossner/VSCO-2-CE",
@@ -318,78 +318,320 @@
     "register": "bass",
     "pan": 0,
     "frequencyBandHz": [
-      36.7,
-      164.8
+      110,
+      220
     ],
     "midiRange": [
-      26,
-      52
+      45,
+      57
     ],
     "exclusive": true,
+    "looping": true,
+    "protocolException": "Chain-ID bass may loop while the live feed is connected to at least one peer. Peer instruments still obey the zero-filler rule.",
     "activeChain": {
       "id": "elektron-mainnet",
       "name": "Elektron Mainnet",
       "magic": "e1ec7a6e"
     },
     "encoding": {
-      "source": "4-byte network magic, 8 hex nibbles",
-      "cycle": "sync marker, then one nibble per real traffic poll",
+      "source": "4-byte network magic, 8 hex nibbles, plus a CRC-4 checksum nibble",
+      "cycle": "2-bar 4/4 groove at 100 BPM: root-octave sync marker, 8 magic nibbles, CRC-4 checksum, D3 pickup",
+      "bpm": 100,
+      "cycleBeats": 8,
+      "cycleSec": 4.8,
+      "grooveTemplate": [
+        {
+          "id": "sync",
+          "kind": "sync",
+          "beat": 0,
+          "durBeats": 0.7,
+          "velocity": 0.205,
+          "label": "root-octave sync marker"
+        },
+        {
+          "id": "n0",
+          "kind": "nibble",
+          "index": 0,
+          "beat": 0.75,
+          "durBeats": 0.42,
+          "velocity": 0.148,
+          "label": "nibble 0"
+        },
+        {
+          "id": "n1",
+          "kind": "nibble",
+          "index": 1,
+          "beat": 1.5,
+          "durBeats": 0.4,
+          "velocity": 0.136,
+          "label": "nibble 1"
+        },
+        {
+          "id": "n2",
+          "kind": "nibble",
+          "index": 2,
+          "beat": 2,
+          "durBeats": 0.52,
+          "velocity": 0.162,
+          "label": "nibble 2"
+        },
+        {
+          "id": "n3",
+          "kind": "nibble",
+          "index": 3,
+          "beat": 2.75,
+          "durBeats": 0.4,
+          "velocity": 0.134,
+          "label": "nibble 3"
+        },
+        {
+          "id": "n4",
+          "kind": "nibble",
+          "index": 4,
+          "beat": 3.5,
+          "durBeats": 0.38,
+          "velocity": 0.142,
+          "label": "nibble 4"
+        },
+        {
+          "id": "n5",
+          "kind": "nibble",
+          "index": 5,
+          "beat": 4,
+          "durBeats": 0.68,
+          "velocity": 0.188,
+          "label": "nibble 5"
+        },
+        {
+          "id": "n6",
+          "kind": "nibble",
+          "index": 6,
+          "beat": 4.75,
+          "durBeats": 0.4,
+          "velocity": 0.138,
+          "label": "nibble 6"
+        },
+        {
+          "id": "n7",
+          "kind": "nibble",
+          "index": 7,
+          "beat": 5.5,
+          "durBeats": 0.46,
+          "velocity": 0.15,
+          "label": "nibble 7"
+        },
+        {
+          "id": "checksum",
+          "kind": "checksum",
+          "beat": 6.25,
+          "durBeats": 0.55,
+          "velocity": 0.172,
+          "label": "CRC-4 checksum"
+        },
+        {
+          "id": "pickup",
+          "kind": "pickup",
+          "beat": 7.5,
+          "durBeats": 0.28,
+          "velocity": 0.118,
+          "label": "D3 pickup"
+        }
+      ],
       "syncMarker": {
         "step": 0,
+        "beat": 0,
         "notes": [
           {
-            "midi": 26,
-            "name": "D1",
+            "midi": 50,
+            "name": "D3",
             "delay": 0,
-            "duration": 0.12
+            "duration": 0.42
           },
           {
-            "midi": 38,
-            "name": "D2",
-            "delay": 0.14,
-            "duration": 0.16
+            "midi": 45,
+            "name": "A2",
+            "delay": 0,
+            "duration": 0.3864
           }
         ],
-        "meaning": "Two low tonic hits mark the start of a chain-id cycle."
+        "meaning": "Warm D3 root plus A2 fifth on beat 1 marks the start of a chain-id cycle in the phone-audible bass band."
       },
+      "nibbleAlphabet": [
+        {
+          "nibble": 0,
+          "midi": 45,
+          "harmony": null,
+          "high": false,
+          "name": "A2",
+          "duration": 0.28
+        },
+        {
+          "nibble": 1,
+          "midi": 47,
+          "harmony": null,
+          "high": false,
+          "name": "B2",
+          "duration": 0.28
+        },
+        {
+          "nibble": 2,
+          "midi": 48,
+          "harmony": null,
+          "high": false,
+          "name": "C3",
+          "duration": 0.28
+        },
+        {
+          "nibble": 3,
+          "midi": 50,
+          "harmony": null,
+          "high": false,
+          "name": "D3",
+          "duration": 0.28
+        },
+        {
+          "nibble": 4,
+          "midi": 52,
+          "harmony": null,
+          "high": false,
+          "name": "E3",
+          "duration": 0.28
+        },
+        {
+          "nibble": 5,
+          "midi": 53,
+          "harmony": null,
+          "high": false,
+          "name": "F3",
+          "duration": 0.28
+        },
+        {
+          "nibble": 6,
+          "midi": 55,
+          "harmony": null,
+          "high": false,
+          "name": "G3",
+          "duration": 0.28
+        },
+        {
+          "nibble": 7,
+          "midi": 57,
+          "harmony": null,
+          "high": false,
+          "name": "A3",
+          "duration": 0.28
+        },
+        {
+          "nibble": 8,
+          "midi": 45,
+          "harmony": 57,
+          "high": true,
+          "name": "A2",
+          "duration": 0.42
+        },
+        {
+          "nibble": 9,
+          "midi": 47,
+          "harmony": 57,
+          "high": true,
+          "name": "B2",
+          "duration": 0.42
+        },
+        {
+          "nibble": 10,
+          "midi": 48,
+          "harmony": 57,
+          "high": true,
+          "name": "C3",
+          "duration": 0.42
+        },
+        {
+          "nibble": 11,
+          "midi": 50,
+          "harmony": 57,
+          "high": true,
+          "name": "D3",
+          "duration": 0.42
+        },
+        {
+          "nibble": 12,
+          "midi": 52,
+          "harmony": 57,
+          "high": true,
+          "name": "E3",
+          "duration": 0.42
+        },
+        {
+          "nibble": 13,
+          "midi": 53,
+          "harmony": 57,
+          "high": true,
+          "name": "F3",
+          "duration": 0.42
+        },
+        {
+          "nibble": 14,
+          "midi": 55,
+          "harmony": 57,
+          "high": true,
+          "name": "G3",
+          "duration": 0.42
+        },
+        {
+          "nibble": 15,
+          "midi": 57,
+          "harmony": 50,
+          "high": true,
+          "name": "A3",
+          "duration": 0.42
+        }
+      ],
       "nibbleToMidi": [
-        26,
-        28,
-        29,
-        31,
-        33,
-        35,
-        36,
-        38,
-        40,
-        41,
-        43,
         45,
         47,
         48,
         50,
-        52
+        52,
+        53,
+        55,
+        57,
+        45,
+        47,
+        48,
+        50,
+        52,
+        53,
+        55,
+        57
       ],
       "nibbleToName": [
-        "D1",
-        "E1",
-        "F1",
-        "G1",
-        "A1",
-        "B1",
-        "C2",
-        "D2",
-        "E2",
-        "F2",
-        "G2",
         "A2",
         "B2",
         "C3",
         "D3",
-        "E3"
+        "E3",
+        "F3",
+        "G3",
+        "A3",
+        "A2",
+        "B2",
+        "C3",
+        "D3",
+        "E3",
+        "F3",
+        "G3",
+        "A3"
       ],
-      "advanceRule": "Advance one cycle step only when a poll contains real verified peer byte deltas. Idle, baseline, recovery, reset, mute, and disconnect stay silent and do not advance.",
-      "decodeHint": "A microphone listener finds the D1–D2 sync pair below 170 Hz, then reads the next eight bass pitches through nibbleToMidi to recover the 4-byte magic."
+      "checksum": {
+        "algorithm": "CRC-4",
+        "polynomial": "x^4+x^2+x+1",
+        "polynomialHex": "0x7",
+        "init": 0,
+        "widthBits": 4,
+        "meaning": "The checksum nibble lets a listener confirm a clean chain-id lock across many future chains."
+      },
+      "loopRule": "Loop the 2-bar groove continuously while the live feed is connected to >= 1 peer and audio is unmuted and running. Disconnect, 0 peers, stop, mute, and suspend schedule zero bass notes and pause beaconIndex.",
+      "decodeHint": "A microphone listener finds the D3+A2 downbeat in the 110-220 Hz band, reads eight D Dorian nibble symbols, then checks the CRC-4 nibble before accepting the 4-byte magic."
     },
     "elektronMainnet": {
       "chain": "Elektron Mainnet",
@@ -404,25 +646,128 @@
         6,
         14
       ],
+      "checksum": 11,
+      "checksumHex": "b",
       "midi": [
-        50,
-        28,
-        50,
+        55,
         47,
-        38,
-        43,
-        36,
-        50
+        55,
+        52,
+        57,
+        48,
+        55,
+        55
       ],
       "names": [
-        "D3",
-        "E1",
-        "D3",
+        "G3+A3",
         "B2",
-        "D2",
-        "G2",
-        "C2",
-        "D3"
+        "G3+A3",
+        "E3+A3",
+        "A3",
+        "C3+A3",
+        "G3",
+        "G3+A3"
+      ],
+      "groove": [
+        {
+          "step": 0,
+          "kind": "sync",
+          "beat": 0,
+          "label": "root-octave sync marker",
+          "midi": 50,
+          "name": "D3+A2",
+          "nibble": null
+        },
+        {
+          "step": 1,
+          "kind": "nibble",
+          "beat": 0.75,
+          "label": "nibble 0 = e",
+          "midi": 55,
+          "name": "G3+A3",
+          "nibble": 14
+        },
+        {
+          "step": 2,
+          "kind": "nibble",
+          "beat": 1.5,
+          "label": "nibble 1 = 1",
+          "midi": 47,
+          "name": "B2",
+          "nibble": 1
+        },
+        {
+          "step": 3,
+          "kind": "nibble",
+          "beat": 2,
+          "label": "nibble 2 = e",
+          "midi": 55,
+          "name": "G3+A3",
+          "nibble": 14
+        },
+        {
+          "step": 4,
+          "kind": "nibble",
+          "beat": 2.75,
+          "label": "nibble 3 = c",
+          "midi": 52,
+          "name": "E3+A3",
+          "nibble": 12
+        },
+        {
+          "step": 5,
+          "kind": "nibble",
+          "beat": 3.5,
+          "label": "nibble 4 = 7",
+          "midi": 57,
+          "name": "A3",
+          "nibble": 7
+        },
+        {
+          "step": 6,
+          "kind": "nibble",
+          "beat": 4,
+          "label": "nibble 5 = a",
+          "midi": 48,
+          "name": "C3+A3",
+          "nibble": 10
+        },
+        {
+          "step": 7,
+          "kind": "nibble",
+          "beat": 4.75,
+          "label": "nibble 6 = 6",
+          "midi": 55,
+          "name": "G3",
+          "nibble": 6
+        },
+        {
+          "step": 8,
+          "kind": "nibble",
+          "beat": 5.5,
+          "label": "nibble 7 = e",
+          "midi": 55,
+          "name": "G3+A3",
+          "nibble": 14
+        },
+        {
+          "step": 9,
+          "kind": "checksum",
+          "beat": 6.25,
+          "label": "checksum = b",
+          "midi": 50,
+          "name": "D3+A3",
+          "nibble": 11
+        },
+        {
+          "step": 10,
+          "kind": "pickup",
+          "beat": 7.5,
+          "label": "D3 pickup",
+          "midi": 50,
+          "name": "D3",
+          "nibble": null
+        }
       ]
     },
     "referencePatterns": {
@@ -439,25 +784,128 @@
           6,
           14
         ],
+        "checksum": 11,
+        "checksumHex": "b",
         "midi": [
-          50,
-          28,
-          50,
+          55,
           47,
-          38,
-          43,
-          36,
-          50
+          55,
+          52,
+          57,
+          48,
+          55,
+          55
         ],
         "names": [
-          "D3",
-          "E1",
-          "D3",
+          "G3+A3",
           "B2",
-          "D2",
-          "G2",
-          "C2",
-          "D3"
+          "G3+A3",
+          "E3+A3",
+          "A3",
+          "C3+A3",
+          "G3",
+          "G3+A3"
+        ],
+        "groove": [
+          {
+            "step": 0,
+            "kind": "sync",
+            "beat": 0,
+            "label": "root-octave sync marker",
+            "midi": 50,
+            "name": "D3+A2",
+            "nibble": null
+          },
+          {
+            "step": 1,
+            "kind": "nibble",
+            "beat": 0.75,
+            "label": "nibble 0 = e",
+            "midi": 55,
+            "name": "G3+A3",
+            "nibble": 14
+          },
+          {
+            "step": 2,
+            "kind": "nibble",
+            "beat": 1.5,
+            "label": "nibble 1 = 1",
+            "midi": 47,
+            "name": "B2",
+            "nibble": 1
+          },
+          {
+            "step": 3,
+            "kind": "nibble",
+            "beat": 2,
+            "label": "nibble 2 = e",
+            "midi": 55,
+            "name": "G3+A3",
+            "nibble": 14
+          },
+          {
+            "step": 4,
+            "kind": "nibble",
+            "beat": 2.75,
+            "label": "nibble 3 = c",
+            "midi": 52,
+            "name": "E3+A3",
+            "nibble": 12
+          },
+          {
+            "step": 5,
+            "kind": "nibble",
+            "beat": 3.5,
+            "label": "nibble 4 = 7",
+            "midi": 57,
+            "name": "A3",
+            "nibble": 7
+          },
+          {
+            "step": 6,
+            "kind": "nibble",
+            "beat": 4,
+            "label": "nibble 5 = a",
+            "midi": 48,
+            "name": "C3+A3",
+            "nibble": 10
+          },
+          {
+            "step": 7,
+            "kind": "nibble",
+            "beat": 4.75,
+            "label": "nibble 6 = 6",
+            "midi": 55,
+            "name": "G3",
+            "nibble": 6
+          },
+          {
+            "step": 8,
+            "kind": "nibble",
+            "beat": 5.5,
+            "label": "nibble 7 = e",
+            "midi": 55,
+            "name": "G3+A3",
+            "nibble": 14
+          },
+          {
+            "step": 9,
+            "kind": "checksum",
+            "beat": 6.25,
+            "label": "checksum = b",
+            "midi": 50,
+            "name": "D3+A3",
+            "nibble": 11
+          },
+          {
+            "step": 10,
+            "kind": "pickup",
+            "beat": 7.5,
+            "label": "D3 pickup",
+            "midi": 50,
+            "name": "D3",
+            "nibble": null
+          }
         ]
       },
       "f9beb4d9": {
@@ -473,25 +921,128 @@
           13,
           9
         ],
+        "checksum": 1,
+        "checksumHex": "1",
         "midi": [
-          52,
-          41,
-          45,
+          57,
+          47,
           50,
-          45,
-          33,
-          48,
-          41
+          55,
+          50,
+          52,
+          53,
+          47
         ],
         "names": [
+          "A3+D3",
+          "B2+A3",
+          "D3+A3",
+          "G3+A3",
+          "D3+A3",
           "E3",
-          "F2",
-          "A2",
-          "D3",
-          "A2",
-          "A1",
-          "C3",
-          "F2"
+          "F3+A3",
+          "B2+A3"
+        ],
+        "groove": [
+          {
+            "step": 0,
+            "kind": "sync",
+            "beat": 0,
+            "label": "root-octave sync marker",
+            "midi": 50,
+            "name": "D3+A2",
+            "nibble": null
+          },
+          {
+            "step": 1,
+            "kind": "nibble",
+            "beat": 0.75,
+            "label": "nibble 0 = f",
+            "midi": 57,
+            "name": "A3+D3",
+            "nibble": 15
+          },
+          {
+            "step": 2,
+            "kind": "nibble",
+            "beat": 1.5,
+            "label": "nibble 1 = 9",
+            "midi": 47,
+            "name": "B2+A3",
+            "nibble": 9
+          },
+          {
+            "step": 3,
+            "kind": "nibble",
+            "beat": 2,
+            "label": "nibble 2 = b",
+            "midi": 50,
+            "name": "D3+A3",
+            "nibble": 11
+          },
+          {
+            "step": 4,
+            "kind": "nibble",
+            "beat": 2.75,
+            "label": "nibble 3 = e",
+            "midi": 55,
+            "name": "G3+A3",
+            "nibble": 14
+          },
+          {
+            "step": 5,
+            "kind": "nibble",
+            "beat": 3.5,
+            "label": "nibble 4 = b",
+            "midi": 50,
+            "name": "D3+A3",
+            "nibble": 11
+          },
+          {
+            "step": 6,
+            "kind": "nibble",
+            "beat": 4,
+            "label": "nibble 5 = 4",
+            "midi": 52,
+            "name": "E3",
+            "nibble": 4
+          },
+          {
+            "step": 7,
+            "kind": "nibble",
+            "beat": 4.75,
+            "label": "nibble 6 = d",
+            "midi": 53,
+            "name": "F3+A3",
+            "nibble": 13
+          },
+          {
+            "step": 8,
+            "kind": "nibble",
+            "beat": 5.5,
+            "label": "nibble 7 = 9",
+            "midi": 47,
+            "name": "B2+A3",
+            "nibble": 9
+          },
+          {
+            "step": 9,
+            "kind": "checksum",
+            "beat": 6.25,
+            "label": "checksum = 1",
+            "midi": 47,
+            "name": "B2",
+            "nibble": 1
+          },
+          {
+            "step": 10,
+            "kind": "pickup",
+            "beat": 7.5,
+            "label": "D3 pickup",
+            "midi": 50,
+            "name": "D3",
+            "nibble": null
+          }
         ]
       },
       "c0c0c0c0": {
@@ -507,28 +1058,148 @@
           12,
           0
         ],
+        "checksum": 9,
+        "checksumHex": "9",
         "midi": [
-          47,
-          26,
-          47,
-          26,
-          47,
-          26,
-          47,
-          26
+          52,
+          45,
+          52,
+          45,
+          52,
+          45,
+          52,
+          45
         ],
         "names": [
-          "B2",
-          "D1",
-          "B2",
-          "D1",
-          "B2",
-          "D1",
-          "B2",
-          "D1"
+          "E3+A3",
+          "A2",
+          "E3+A3",
+          "A2",
+          "E3+A3",
+          "A2",
+          "E3+A3",
+          "A2"
+        ],
+        "groove": [
+          {
+            "step": 0,
+            "kind": "sync",
+            "beat": 0,
+            "label": "root-octave sync marker",
+            "midi": 50,
+            "name": "D3+A2",
+            "nibble": null
+          },
+          {
+            "step": 1,
+            "kind": "nibble",
+            "beat": 0.75,
+            "label": "nibble 0 = c",
+            "midi": 52,
+            "name": "E3+A3",
+            "nibble": 12
+          },
+          {
+            "step": 2,
+            "kind": "nibble",
+            "beat": 1.5,
+            "label": "nibble 1 = 0",
+            "midi": 45,
+            "name": "A2",
+            "nibble": 0
+          },
+          {
+            "step": 3,
+            "kind": "nibble",
+            "beat": 2,
+            "label": "nibble 2 = c",
+            "midi": 52,
+            "name": "E3+A3",
+            "nibble": 12
+          },
+          {
+            "step": 4,
+            "kind": "nibble",
+            "beat": 2.75,
+            "label": "nibble 3 = 0",
+            "midi": 45,
+            "name": "A2",
+            "nibble": 0
+          },
+          {
+            "step": 5,
+            "kind": "nibble",
+            "beat": 3.5,
+            "label": "nibble 4 = c",
+            "midi": 52,
+            "name": "E3+A3",
+            "nibble": 12
+          },
+          {
+            "step": 6,
+            "kind": "nibble",
+            "beat": 4,
+            "label": "nibble 5 = 0",
+            "midi": 45,
+            "name": "A2",
+            "nibble": 0
+          },
+          {
+            "step": 7,
+            "kind": "nibble",
+            "beat": 4.75,
+            "label": "nibble 6 = c",
+            "midi": 52,
+            "name": "E3+A3",
+            "nibble": 12
+          },
+          {
+            "step": 8,
+            "kind": "nibble",
+            "beat": 5.5,
+            "label": "nibble 7 = 0",
+            "midi": 45,
+            "name": "A2",
+            "nibble": 0
+          },
+          {
+            "step": 9,
+            "kind": "checksum",
+            "beat": 6.25,
+            "label": "checksum = 9",
+            "midi": 47,
+            "name": "B2+A3",
+            "nibble": 9
+          },
+          {
+            "step": 10,
+            "kind": "pickup",
+            "beat": 7.5,
+            "label": "D3 pickup",
+            "midi": 50,
+            "name": "D3",
+            "nibble": null
+          }
         ]
       }
     }
+  },
+  "payload_stream": {
+    "source": "GET /sync-frames?after=<seq> sibling of a /peers feed URL",
+    "unit": "4-bit nibble, one musical note per payload_hex character",
+    "alphabet": "16-symbol D Dorian alphabet inside the peer instrument register",
+    "frameStartAccent": [
+      "headers",
+      "inv",
+      "block",
+      "tx"
+    ],
+    "pace": "16th notes locked to the 100 BPM bass pulse",
+    "queueCap": 2048,
+    "maxFrameNibbles": 512,
+    "overflowRule": "When the per-peer queue exceeds the cap, drop oldest whole frames by frame seq. Never truncate a single valid frame.",
+    "silenceRule": "Peer voices schedule zero notes unless real /sync-frames payloads or /peers byte deltas exist.",
+    "decodeHint": "A listener identifies the peer instrument, reads each 16th-note symbol through that voice alphabet, and concatenates nibbles back into payload_hex."
   },
   "peer_voices": [
     {
@@ -546,7 +1217,154 @@
         220,
         660
       ],
-      "minMidi": 57
+      "minMidi": 62,
+      "maxMidi": 91,
+      "payloadAlphabet": [
+        {
+          "nibble": 0,
+          "midi": 62,
+          "name": "D4",
+          "hz": 293.6648,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 0
+        },
+        {
+          "nibble": 1,
+          "midi": 64,
+          "name": "E4",
+          "hz": 329.6276,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 1
+        },
+        {
+          "nibble": 2,
+          "midi": 65,
+          "name": "F4",
+          "hz": 349.2282,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 2
+        },
+        {
+          "nibble": 3,
+          "midi": 67,
+          "name": "G4",
+          "hz": 391.9954,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 3
+        },
+        {
+          "nibble": 4,
+          "midi": 69,
+          "name": "A4",
+          "hz": 440,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 4
+        },
+        {
+          "nibble": 5,
+          "midi": 71,
+          "name": "B4",
+          "hz": 493.8833,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 5
+        },
+        {
+          "nibble": 6,
+          "midi": 72,
+          "name": "C5",
+          "hz": 523.2511,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 6
+        },
+        {
+          "nibble": 7,
+          "midi": 74,
+          "name": "D5",
+          "hz": 587.3295,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 7
+        },
+        {
+          "nibble": 8,
+          "midi": 62,
+          "name": "D4",
+          "hz": 293.6648,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 0
+        },
+        {
+          "nibble": 9,
+          "midi": 64,
+          "name": "E4",
+          "hz": 329.6276,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 1
+        },
+        {
+          "nibble": 10,
+          "midi": 65,
+          "name": "F4",
+          "hz": 349.2282,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 2
+        },
+        {
+          "nibble": 11,
+          "midi": 67,
+          "name": "G4",
+          "hz": 391.9954,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 3
+        },
+        {
+          "nibble": 12,
+          "midi": 69,
+          "name": "A4",
+          "hz": 440,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 4
+        },
+        {
+          "nibble": 13,
+          "midi": 71,
+          "name": "B4",
+          "hz": 493.8833,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 5
+        },
+        {
+          "nibble": 14,
+          "midi": 72,
+          "name": "C5",
+          "hz": 523.2511,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 6
+        },
+        {
+          "nibble": 15,
+          "midi": 74,
+          "name": "D5",
+          "hz": 587.3295,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 7
+        }
+      ]
     },
     {
       "slot": 1,
@@ -563,7 +1381,154 @@
         220,
         660
       ],
-      "minMidi": 57
+      "minMidi": 62,
+      "maxMidi": 91,
+      "payloadAlphabet": [
+        {
+          "nibble": 0,
+          "midi": 62,
+          "name": "D4",
+          "hz": 293.6648,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 0
+        },
+        {
+          "nibble": 1,
+          "midi": 64,
+          "name": "E4",
+          "hz": 329.6276,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 1
+        },
+        {
+          "nibble": 2,
+          "midi": 65,
+          "name": "F4",
+          "hz": 349.2282,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 2
+        },
+        {
+          "nibble": 3,
+          "midi": 67,
+          "name": "G4",
+          "hz": 391.9954,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 3
+        },
+        {
+          "nibble": 4,
+          "midi": 69,
+          "name": "A4",
+          "hz": 440,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 4
+        },
+        {
+          "nibble": 5,
+          "midi": 71,
+          "name": "B4",
+          "hz": 493.8833,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 5
+        },
+        {
+          "nibble": 6,
+          "midi": 72,
+          "name": "C5",
+          "hz": 523.2511,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 6
+        },
+        {
+          "nibble": 7,
+          "midi": 74,
+          "name": "D5",
+          "hz": 587.3295,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 7
+        },
+        {
+          "nibble": 8,
+          "midi": 62,
+          "name": "D4",
+          "hz": 293.6648,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 0
+        },
+        {
+          "nibble": 9,
+          "midi": 64,
+          "name": "E4",
+          "hz": 329.6276,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 1
+        },
+        {
+          "nibble": 10,
+          "midi": 65,
+          "name": "F4",
+          "hz": 349.2282,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 2
+        },
+        {
+          "nibble": 11,
+          "midi": 67,
+          "name": "G4",
+          "hz": 391.9954,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 3
+        },
+        {
+          "nibble": 12,
+          "midi": 69,
+          "name": "A4",
+          "hz": 440,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 4
+        },
+        {
+          "nibble": 13,
+          "midi": 71,
+          "name": "B4",
+          "hz": 493.8833,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 5
+        },
+        {
+          "nibble": 14,
+          "midi": 72,
+          "name": "C5",
+          "hz": 523.2511,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 6
+        },
+        {
+          "nibble": 15,
+          "midi": 74,
+          "name": "D5",
+          "hz": 587.3295,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 7
+        }
+      ]
     },
     {
       "slot": 2,
@@ -580,24 +1545,318 @@
         220,
         660
       ],
-      "minMidi": 57
+      "minMidi": 62,
+      "maxMidi": 91,
+      "payloadAlphabet": [
+        {
+          "nibble": 0,
+          "midi": 62,
+          "name": "D4",
+          "hz": 293.6648,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 0
+        },
+        {
+          "nibble": 1,
+          "midi": 64,
+          "name": "E4",
+          "hz": 329.6276,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 1
+        },
+        {
+          "nibble": 2,
+          "midi": 65,
+          "name": "F4",
+          "hz": 349.2282,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 2
+        },
+        {
+          "nibble": 3,
+          "midi": 67,
+          "name": "G4",
+          "hz": 391.9954,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 3
+        },
+        {
+          "nibble": 4,
+          "midi": 69,
+          "name": "A4",
+          "hz": 440,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 4
+        },
+        {
+          "nibble": 5,
+          "midi": 71,
+          "name": "B4",
+          "hz": 493.8833,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 5
+        },
+        {
+          "nibble": 6,
+          "midi": 72,
+          "name": "C5",
+          "hz": 523.2511,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 6
+        },
+        {
+          "nibble": 7,
+          "midi": 74,
+          "name": "D5",
+          "hz": 587.3295,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 7
+        },
+        {
+          "nibble": 8,
+          "midi": 62,
+          "name": "D4",
+          "hz": 293.6648,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 0
+        },
+        {
+          "nibble": 9,
+          "midi": 64,
+          "name": "E4",
+          "hz": 329.6276,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 1
+        },
+        {
+          "nibble": 10,
+          "midi": 65,
+          "name": "F4",
+          "hz": 349.2282,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 2
+        },
+        {
+          "nibble": 11,
+          "midi": 67,
+          "name": "G4",
+          "hz": 391.9954,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 3
+        },
+        {
+          "nibble": 12,
+          "midi": 69,
+          "name": "A4",
+          "hz": 440,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 4
+        },
+        {
+          "nibble": 13,
+          "midi": 71,
+          "name": "B4",
+          "hz": 493.8833,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 5
+        },
+        {
+          "nibble": 14,
+          "midi": 72,
+          "name": "C5",
+          "hz": 523.2511,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 6
+        },
+        {
+          "nibble": 15,
+          "midi": 74,
+          "name": "D5",
+          "hz": 587.3295,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 7
+        }
+      ]
     },
     {
       "slot": 3,
       "instrument": "trumpet",
       "family": "brass",
-      "register": "mid",
-      "tonicMidi": 62,
+      "register": "mid-high",
+      "tonicMidi": 74,
       "pan": -0.1,
       "bandHz": [
-        220,
-        660
+        440,
+        1175
       ],
       "frequencyBandHz": [
-        220,
-        660
+        440,
+        1175
       ],
-      "minMidi": 57
+      "minMidi": 62,
+      "maxMidi": 91,
+      "payloadAlphabet": [
+        {
+          "nibble": 0,
+          "midi": 62,
+          "name": "D4",
+          "hz": 293.6648,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 0
+        },
+        {
+          "nibble": 1,
+          "midi": 64,
+          "name": "E4",
+          "hz": 329.6276,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 1
+        },
+        {
+          "nibble": 2,
+          "midi": 65,
+          "name": "F4",
+          "hz": 349.2282,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 2
+        },
+        {
+          "nibble": 3,
+          "midi": 67,
+          "name": "G4",
+          "hz": 391.9954,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 3
+        },
+        {
+          "nibble": 4,
+          "midi": 69,
+          "name": "A4",
+          "hz": 440,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 4
+        },
+        {
+          "nibble": 5,
+          "midi": 71,
+          "name": "B4",
+          "hz": 493.8833,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 5
+        },
+        {
+          "nibble": 6,
+          "midi": 72,
+          "name": "C5",
+          "hz": 523.2511,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 6
+        },
+        {
+          "nibble": 7,
+          "midi": 74,
+          "name": "D5",
+          "hz": 587.3295,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 7
+        },
+        {
+          "nibble": 8,
+          "midi": 76,
+          "name": "E5",
+          "hz": 659.2551,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 8
+        },
+        {
+          "nibble": 9,
+          "midi": 77,
+          "name": "F5",
+          "hz": 698.4565,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 9
+        },
+        {
+          "nibble": 10,
+          "midi": 79,
+          "name": "G5",
+          "hz": 783.9909,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 10
+        },
+        {
+          "nibble": 11,
+          "midi": 81,
+          "name": "A5",
+          "hz": 880,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 11
+        },
+        {
+          "nibble": 12,
+          "midi": 83,
+          "name": "B5",
+          "hz": 987.7666,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 12
+        },
+        {
+          "nibble": 13,
+          "midi": 84,
+          "name": "C6",
+          "hz": 1046.5023,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 13
+        },
+        {
+          "nibble": 14,
+          "midi": 86,
+          "name": "D6",
+          "hz": 1174.6591,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 14
+        },
+        {
+          "nibble": 15,
+          "midi": 62,
+          "name": "D4",
+          "hz": 293.6648,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 0
+        }
+      ]
     },
     {
       "slot": 4,
@@ -614,7 +1873,154 @@
         440,
         1175
       ],
-      "minMidi": 57
+      "minMidi": 62,
+      "maxMidi": 91,
+      "payloadAlphabet": [
+        {
+          "nibble": 0,
+          "midi": 62,
+          "name": "D4",
+          "hz": 293.6648,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 0
+        },
+        {
+          "nibble": 1,
+          "midi": 64,
+          "name": "E4",
+          "hz": 329.6276,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 1
+        },
+        {
+          "nibble": 2,
+          "midi": 65,
+          "name": "F4",
+          "hz": 349.2282,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 2
+        },
+        {
+          "nibble": 3,
+          "midi": 67,
+          "name": "G4",
+          "hz": 391.9954,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 3
+        },
+        {
+          "nibble": 4,
+          "midi": 69,
+          "name": "A4",
+          "hz": 440,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 4
+        },
+        {
+          "nibble": 5,
+          "midi": 71,
+          "name": "B4",
+          "hz": 493.8833,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 5
+        },
+        {
+          "nibble": 6,
+          "midi": 72,
+          "name": "C5",
+          "hz": 523.2511,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 6
+        },
+        {
+          "nibble": 7,
+          "midi": 74,
+          "name": "D5",
+          "hz": 587.3295,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 7
+        },
+        {
+          "nibble": 8,
+          "midi": 76,
+          "name": "E5",
+          "hz": 659.2551,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 8
+        },
+        {
+          "nibble": 9,
+          "midi": 77,
+          "name": "F5",
+          "hz": 698.4565,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 9
+        },
+        {
+          "nibble": 10,
+          "midi": 79,
+          "name": "G5",
+          "hz": 783.9909,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 10
+        },
+        {
+          "nibble": 11,
+          "midi": 81,
+          "name": "A5",
+          "hz": 880,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 11
+        },
+        {
+          "nibble": 12,
+          "midi": 83,
+          "name": "B5",
+          "hz": 987.7666,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 12
+        },
+        {
+          "nibble": 13,
+          "midi": 84,
+          "name": "C6",
+          "hz": 1046.5023,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 13
+        },
+        {
+          "nibble": 14,
+          "midi": 86,
+          "name": "D6",
+          "hz": 1174.6591,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 14
+        },
+        {
+          "nibble": 15,
+          "midi": 62,
+          "name": "D4",
+          "hz": 293.6648,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 0
+        }
+      ]
     },
     {
       "slot": 5,
@@ -631,7 +2037,154 @@
         440,
         1175
       ],
-      "minMidi": 57
+      "minMidi": 62,
+      "maxMidi": 91,
+      "payloadAlphabet": [
+        {
+          "nibble": 0,
+          "midi": 62,
+          "name": "D4",
+          "hz": 293.6648,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 0
+        },
+        {
+          "nibble": 1,
+          "midi": 64,
+          "name": "E4",
+          "hz": 329.6276,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 1
+        },
+        {
+          "nibble": 2,
+          "midi": 65,
+          "name": "F4",
+          "hz": 349.2282,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 2
+        },
+        {
+          "nibble": 3,
+          "midi": 67,
+          "name": "G4",
+          "hz": 391.9954,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 3
+        },
+        {
+          "nibble": 4,
+          "midi": 69,
+          "name": "A4",
+          "hz": 440,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 4
+        },
+        {
+          "nibble": 5,
+          "midi": 71,
+          "name": "B4",
+          "hz": 493.8833,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 5
+        },
+        {
+          "nibble": 6,
+          "midi": 72,
+          "name": "C5",
+          "hz": 523.2511,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 6
+        },
+        {
+          "nibble": 7,
+          "midi": 74,
+          "name": "D5",
+          "hz": 587.3295,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 7
+        },
+        {
+          "nibble": 8,
+          "midi": 76,
+          "name": "E5",
+          "hz": 659.2551,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 8
+        },
+        {
+          "nibble": 9,
+          "midi": 77,
+          "name": "F5",
+          "hz": 698.4565,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 9
+        },
+        {
+          "nibble": 10,
+          "midi": 79,
+          "name": "G5",
+          "hz": 783.9909,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 10
+        },
+        {
+          "nibble": 11,
+          "midi": 81,
+          "name": "A5",
+          "hz": 880,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 11
+        },
+        {
+          "nibble": 12,
+          "midi": 83,
+          "name": "B5",
+          "hz": 987.7666,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 12
+        },
+        {
+          "nibble": 13,
+          "midi": 84,
+          "name": "C6",
+          "hz": 1046.5023,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 13
+        },
+        {
+          "nibble": 14,
+          "midi": 86,
+          "name": "D6",
+          "hz": 1174.6591,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 14
+        },
+        {
+          "nibble": 15,
+          "midi": 62,
+          "name": "D4",
+          "hz": 293.6648,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 0
+        }
+      ]
     },
     {
       "slot": 6,
@@ -641,35 +2194,329 @@
       "tonicMidi": 74,
       "pan": 0.5,
       "bandHz": [
-        440,
-        1319
+        698,
+        1575
       ],
       "frequencyBandHz": [
-        440,
-        1319
+        698,
+        1575
       ],
-      "minMidi": 57
+      "minMidi": 62,
+      "maxMidi": 91,
+      "payloadAlphabet": [
+        {
+          "nibble": 0,
+          "midi": 69,
+          "name": "A4",
+          "hz": 440,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 0
+        },
+        {
+          "nibble": 1,
+          "midi": 71,
+          "name": "B4",
+          "hz": 493.8833,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 1
+        },
+        {
+          "nibble": 2,
+          "midi": 72,
+          "name": "C5",
+          "hz": 523.2511,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 2
+        },
+        {
+          "nibble": 3,
+          "midi": 74,
+          "name": "D5",
+          "hz": 587.3295,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 3
+        },
+        {
+          "nibble": 4,
+          "midi": 76,
+          "name": "E5",
+          "hz": 659.2551,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 4
+        },
+        {
+          "nibble": 5,
+          "midi": 77,
+          "name": "F5",
+          "hz": 698.4565,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 5
+        },
+        {
+          "nibble": 6,
+          "midi": 79,
+          "name": "G5",
+          "hz": 783.9909,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 6
+        },
+        {
+          "nibble": 7,
+          "midi": 81,
+          "name": "A5",
+          "hz": 880,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 7
+        },
+        {
+          "nibble": 8,
+          "midi": 83,
+          "name": "B5",
+          "hz": 987.7666,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 8
+        },
+        {
+          "nibble": 9,
+          "midi": 84,
+          "name": "C6",
+          "hz": 1046.5023,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 9
+        },
+        {
+          "nibble": 10,
+          "midi": 86,
+          "name": "D6",
+          "hz": 1174.6591,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 10
+        },
+        {
+          "nibble": 11,
+          "midi": 88,
+          "name": "E6",
+          "hz": 1318.5102,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 11
+        },
+        {
+          "nibble": 12,
+          "midi": 89,
+          "name": "F6",
+          "hz": 1396.9129,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 12
+        },
+        {
+          "nibble": 13,
+          "midi": 91,
+          "name": "G6",
+          "hz": 1567.9817,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 13
+        },
+        {
+          "nibble": 14,
+          "midi": 69,
+          "name": "A4",
+          "hz": 440,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 0
+        },
+        {
+          "nibble": 15,
+          "midi": 71,
+          "name": "B4",
+          "hz": 493.8833,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 1
+        }
+      ]
     },
     {
       "slot": 7,
       "instrument": "piccolo",
       "family": "woodwind",
       "register": "high",
-      "tonicMidi": 74,
+      "tonicMidi": 86,
       "pan": 0.7,
       "bandHz": [
-        440,
-        1319
+        1175,
+        1575
       ],
       "frequencyBandHz": [
-        440,
-        1319
+        1175,
+        1575
       ],
-      "minMidi": 57
+      "minMidi": 62,
+      "maxMidi": 91,
+      "payloadAlphabet": [
+        {
+          "nibble": 0,
+          "midi": 79,
+          "name": "G5",
+          "hz": 783.9909,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 0
+        },
+        {
+          "nibble": 1,
+          "midi": 81,
+          "name": "A5",
+          "hz": 880,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 1
+        },
+        {
+          "nibble": 2,
+          "midi": 83,
+          "name": "B5",
+          "hz": 987.7666,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 2
+        },
+        {
+          "nibble": 3,
+          "midi": 84,
+          "name": "C6",
+          "hz": 1046.5023,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 3
+        },
+        {
+          "nibble": 4,
+          "midi": 86,
+          "name": "D6",
+          "hz": 1174.6591,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 4
+        },
+        {
+          "nibble": 5,
+          "midi": 88,
+          "name": "E6",
+          "hz": 1318.5102,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 5
+        },
+        {
+          "nibble": 6,
+          "midi": 89,
+          "name": "F6",
+          "hz": 1396.9129,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 6
+        },
+        {
+          "nibble": 7,
+          "midi": 91,
+          "name": "G6",
+          "hz": 1567.9817,
+          "duration": 0.14,
+          "accent": false,
+          "degree": 7
+        },
+        {
+          "nibble": 8,
+          "midi": 79,
+          "name": "G5",
+          "hz": 783.9909,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 0
+        },
+        {
+          "nibble": 9,
+          "midi": 81,
+          "name": "A5",
+          "hz": 880,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 1
+        },
+        {
+          "nibble": 10,
+          "midi": 83,
+          "name": "B5",
+          "hz": 987.7666,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 2
+        },
+        {
+          "nibble": 11,
+          "midi": 84,
+          "name": "C6",
+          "hz": 1046.5023,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 3
+        },
+        {
+          "nibble": 12,
+          "midi": 86,
+          "name": "D6",
+          "hz": 1174.6591,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 4
+        },
+        {
+          "nibble": 13,
+          "midi": 88,
+          "name": "E6",
+          "hz": 1318.5102,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 5
+        },
+        {
+          "nibble": 14,
+          "midi": 89,
+          "name": "F6",
+          "hz": 1396.9129,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 6
+        },
+        {
+          "nibble": 15,
+          "midi": 91,
+          "name": "G6",
+          "hz": 1567.9817,
+          "duration": 0.22,
+          "accent": true,
+          "degree": 7
+        }
+      ]
     }
   ],
   "maxPeerVoices": 8,
-  "assignmentRule": "Sort currently connected peer ids ascending and assign PEER_VOICES[0..n) with zero instrument collisions. At most 8 concurrent peers receive a voice.",
+  "assignmentRule": "Keep a sticky peer_id to voice_slot map while connected. New peers take the lowest free slot. Disconnecting a lower-ID peer never reassigns remaining peers. At most 8 concurrent peers receive a voice.",
   "instruments": {
     "contrabass": {
       "id": "contrabass",
@@ -679,7 +2526,7 @@
       "rootMidi": 38,
       "rootHz": 73.42,
       "file": "samples/vsco2-cc0/contrabass-d2.mp3",
-      "pitchShiftSemitones": 14,
+      "pitchShiftSemitones": 20,
       "fallbackType": "triangle"
     },
     "viola": {
@@ -718,10 +2565,10 @@
     "trumpet": {
       "id": "trumpet",
       "family": "brass",
-      "register": "mid",
+      "register": "mid-high",
       "role": "peer",
-      "rootMidi": 62,
-      "rootHz": 293.66,
+      "rootMidi": 74,
+      "rootHz": 587.33,
       "file": "samples/vsco2-cc0/trumpet-d4.mp3",
       "pitchShiftSemitones": 12,
       "fallbackType": "square"
@@ -764,8 +2611,8 @@
       "family": "woodwind",
       "register": "high",
       "role": "peer",
-      "rootMidi": 79,
-      "rootHz": 783.99,
+      "rootMidi": 91,
+      "rootHz": 1567.98,
       "file": "samples/vsco2-cc0/piccolo-g5.mp3",
       "pitchShiftSemitones": 12,
       "fallbackType": "sine"
@@ -792,9 +2639,9 @@
     "reverbWet": 0.18,
     "reverbDry": 0.82,
     "registerGain": "lows below MIDI 55 and highs above MIDI 76 receive a small Fletcher-Munson lift",
-    "separation": "Peer voices stay at or above MIDI 57. The chain-id bass stays at or below MIDI 52."
+    "separation": "Peer voices stay at MIDI 62-91 (about 293-1575 Hz). The chain-id bass stays at MIDI 45-57 (about 110-220 Hz)."
   },
-  "silenceRule": "Peer instruments and the bass beacon play only when a real peer counter increases. Missing activity, first baselines, recoveries, idle polls, and zero deltas schedule zero notes, including zero bass notes.",
+  "silenceRule": "Peer instruments stay silent unless real /sync-frames payloads or /peers byte deltas exist. The Chain-ID bass loops only while the live feed is connected to at least one peer and audio is unmuted and running. Disconnect, idle 0-peer, stop, mute, and suspend schedule zero bass notes.",
   "message_motifs": {
     "version": {
       "sent": {

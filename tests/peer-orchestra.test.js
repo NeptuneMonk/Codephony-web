@@ -8,8 +8,12 @@ import {
   MOTIFS, PEER_VOICES, INSTRUMENTS, planEvent, assignPeerVoices,
   velocityFromBytes, codebookDocument, midiToHz, DORIAN_DEGREES,
   planOrchestraBurst, chainBeaconPattern, planChainBeaconStep,
-  ELEKTRON_MAGIC, CHAINS, PEER_MIN_MIDI, BASS_MAX_MIDI, MAX_PEER_VOICES,
-  NIBBLE_MIDI, BASS_BEACON
+  ELEKTRON_MAGIC, CHAINS, PEER_MIN_MIDI, PEER_MAX_MIDI, BASS_MIN_MIDI, BASS_MAX_MIDI, MAX_PEER_VOICES,
+  NIBBLE_MIDI, BASS_BEACON, createVoiceSlotMap, bassLoopGate, nextBeaconIndex,
+  decodeChainBeaconSteps, crc4Nibble, payloadAlphabetForVoice, encodePayloadHex,
+  decodePayloadNotes, deriveSyncFramesUrl, validateSyncFrames, createPayloadQueue,
+  enqueuePayloadFrame, dequeuePayloadNotes, formatPayloadReadout, planChainBassGroove,
+  planPayloadNibble, PAYLOAD_QUEUE_CAP, payloadQueueSize
 } from '../peer-orchestra-audio.js';
 
 const ROOT=new URL('..', import.meta.url).pathname;
@@ -97,18 +101,34 @@ test('Elektron chain-id bass encoding is deterministic, distinct, and below peer
   assert.equal(elektron.magic, 'e1ec7a6e');
   assert.deepEqual(elektron.nibbles, [0xe,0x1,0xe,0xc,0x7,0xa,0x6,0xe]);
   assert.equal(elektron.steps[0].kind, 'sync');
-  assert.deepEqual(elektron.steps[0].notes.map(n=>n.midi), [26,38]);
+  assert.deepEqual(elektron.steps[0].notes.map(n=>n.midi), [50,45]);
+  assert.equal(elektron.checksum, crc4Nibble(elektron.nibbles));
+  assert.notEqual(elektron.checksum, bitcoin.checksum);
+  assert.notEqual(elektron.checksum, dogecoin.checksum);
+  assert.notEqual(bitcoin.checksum, dogecoin.checksum);
   const elektronMidi=elektron.steps.filter(s=>s.kind==='nibble').map(s=>s.midi);
   const bitcoinMidi=bitcoin.steps.filter(s=>s.kind==='nibble').map(s=>s.midi);
   const dogecoinMidi=dogecoin.steps.filter(s=>s.kind==='nibble').map(s=>s.midi);
   assert.deepEqual(elektronMidi, elektron.nibbles.map(n=>NIBBLE_MIDI[n]));
+  assert.notDeepEqual(elektron.steps.map(s=>s.name), bitcoin.steps.map(s=>s.name));
   assert.notDeepEqual(elektronMidi, bitcoinMidi);
   assert.notDeepEqual(elektronMidi, dogecoinMidi);
   assert.notDeepEqual(bitcoinMidi, dogecoinMidi);
-  for(const midi of [...elektronMidi, 26, 38]){
-    assert.ok(midi<=BASS_MAX_MIDI, `bass midi ${midi}`);
-    assert.ok(midi<PEER_MIN_MIDI, `bass midi ${midi} overlaps peers`);
+  for(const pattern of [elektron, bitcoin, dogecoin]){
+    const decoded=decodeChainBeaconSteps(pattern.steps);
+    assert.equal(decoded.magic, pattern.magic);
+    for(const step of pattern.steps){
+      for(const note of step.notes){
+        assert.ok(note.midi>=BASS_MIN_MIDI, `bass midi ${note.midi}`);
+        assert.ok(note.midi<=BASS_MAX_MIDI, `bass midi ${note.midi}`);
+        assert.ok(note.midi<PEER_MIN_MIDI, `bass midi ${note.midi} overlaps peers`);
+      }
+    }
   }
+  const groove=planChainBassGroove(ELEKTRON_MAGIC);
+  assert.equal(groove.cycleSec, 4.8);
+  assert.equal(groove.bpm, 100);
+  assert.equal(groove.notes.every(n=>n.instrument==='contrabass'), true);
   const step=planChainBeaconStep(ELEKTRON_MAGIC, 0);
   assert.equal(step.notes.every(n=>n.instrument==='contrabass'), true);
   assert.equal(BASS_BEACON.instrument, 'contrabass');
@@ -168,7 +188,14 @@ test('manifest, codebook, and license files are present and consistent', ()=>{
   assert.equal(manifest.upstream, 'https://github.com/sgossner/VSCO-2-CE');
   assert.equal(manifest.instruments.length, 9);
   assert.equal(codebook.license, 'CC0-1.0');
-  assert.equal(codebook.version, 2);
+  assert.equal(codebook.version, 3);
+  assert.equal(codebook.chain_beacon.midiRange[0], 45);
+  assert.equal(codebook.chain_beacon.midiRange[1], 57);
+  assert.equal(codebook.payload_stream.unit.includes('nibble'), true);
+  assert.equal(manifest.instruments.find(inst=>inst.id==='trumpet').rootMidi, 74);
+  assert.equal(manifest.instruments.find(inst=>inst.id==='piccolo').rootMidi, 91);
+  assert.equal(INSTRUMENTS.trumpet.rootMidi, 74);
+  assert.equal(INSTRUMENTS.piccolo.rootMidi, 91);
   assert.ok(codebook.chain_beacon);
   assert.equal(codebook.chain_beacon.instrument, 'contrabass');
   assert.equal(codebook.chain_beacon.activeChain.magic, 'e1ec7a6e');
@@ -220,6 +247,10 @@ test('public pages expose a listening key, peer badges, and chain beacon readout
     assert.match(html, /id="peer-roster"/);
     assert.match(html, /Silent/);
   }
+  const liveHtml=readFileSync(join(ROOT,'peer-live.html'),'utf8');
+  assert.match(liveHtml, /Live Payload Stream/);
+  assert.match(liveHtml, /Waiting for sync frames/);
+  assert.match(liveHtml, /id="payload-readout"/);
   const audio=readFileSync(join(ROOT,'peer-audio.js'),'utf8');
   assert.match(audio, /DynamicsCompressor/);
   assert.match(audio, /createBiquadFilter/);
@@ -232,6 +263,168 @@ test('public pages expose a listening key, peer badges, and chain beacon readout
   assert.match(live, /FETCH_TIMEOUT_MS/);
   assert.match(live, /planOrchestraBurst/);
   assert.match(live, /assignPeerVoices/);
+  assert.match(live, /deriveSyncFramesUrl/);
+  assert.match(live, /credentials:\s*'omit'/);
+  assert.match(live, /cache:'no-store'/);
+});
+
+test('looping bass starts only with a live peer and unmuted running audio', ()=>{
+  assert.equal(bassLoopGate({connected:true, livePeerCount:1, muted:false, suspended:false, stopped:false}).play, true);
+  assert.equal(bassLoopGate({connected:true, livePeerCount:0, muted:false, suspended:false, stopped:false}).play, false);
+  assert.equal(bassLoopGate({connected:false, livePeerCount:2, muted:false, suspended:false, stopped:false}).play, false);
+  assert.equal(bassLoopGate({connected:true, livePeerCount:2, muted:true, suspended:false, stopped:false}).scheduleNotes, false);
+  assert.equal(bassLoopGate({connected:true, livePeerCount:2, muted:false, suspended:true, stopped:false}).advanceIndex, false);
+  assert.equal(bassLoopGate({connected:true, livePeerCount:2, muted:false, suspended:false, stopped:true}).play, false);
+});
+
+test('beaconIndex pauses when muted or suspended', ()=>{
+  assert.equal(nextBeaconIndex(4, {muted:true, playing:true}), 4);
+  assert.equal(nextBeaconIndex(4, {suspended:true, playing:true}), 4);
+  assert.equal(nextBeaconIndex(4, {muted:false, suspended:false, playing:true}), 5);
+});
+
+test('sticky peer_id to instrument pinning survives peer churn', ()=>{
+  const slotMap=createVoiceSlotMap();
+  const first=assignPeerVoices([1,2,3], slotMap);
+  assert.deepEqual(first.map(v=>[v.peerId,v.instrument]), [[1,'viola'],[2,'violin'],[3,'harp']]);
+  const afterDrop=assignPeerVoices([2,3], slotMap);
+  assert.deepEqual(afterDrop.map(v=>[v.peerId,v.instrument]), [[2,'violin'],[3,'harp']]);
+  const afterJoin=assignPeerVoices([2,3,4], slotMap);
+  assert.equal(afterJoin.find(v=>v.peerId===2).instrument, 'violin');
+  assert.equal(afterJoin.find(v=>v.peerId===3).instrument, 'harp');
+  assert.equal(afterJoin.find(v=>v.peerId===4).instrument, 'viola');
+});
+
+test('sync-frames nibble encoding round-trips payload_hex on each peer voice', ()=>{
+  const hex='00000020a1b2c3d4';
+  for(const voice of assignPeerVoices([1,2,3,4,5,6,7,8])){
+    const alphabet=payloadAlphabetForVoice(voice);
+    assert.equal(alphabet.length, 16);
+    assert.equal(new Set(alphabet.map(item=>`${item.midi}:${item.duration}:${item.accent}`)).size, 16);
+    for(const symbol of alphabet){
+      assert.ok(symbol.midi>=PEER_MIN_MIDI);
+      assert.ok(symbol.midi<=PEER_MAX_MIDI);
+    }
+    const encoded=encodePayloadHex(hex, voice);
+    assert.equal(decodePayloadNotes(encoded, voice), hex);
+  }
+});
+
+test('sync-frames URL derivation, validation, and idle payload silence', ()=>{
+  assert.equal(
+    deriveSyncFramesUrl('https://observer.example/peers', 42),
+    'https://observer.example/sync-frames?after=42'
+  );
+  assert.equal(deriveSyncFramesUrl('https://observer.example/feed', 1), null);
+  assert.equal(deriveSyncFramesUrl('http://observer.example/peers', 1), null);
+  assert.equal(
+    deriveSyncFramesUrl('https://user:secret@observer.example/peers', 7),
+    'https://observer.example/sync-frames?after=7'
+  );
+  const snapshot=validateSyncFrames({
+    chain:'elektron-mainnet',
+    magic:'e1ec7a6e',
+    seq:42,
+    frames:[{seq:41,peer_id:1,direction:'recv',msg_type:'headers',payload_hex:'00000020',byte_len:4,ts:1798318000}]
+  });
+  assert.equal(snapshot.frames[0].payload_hex, '00000020');
+  assert.equal(validateSyncFrames({
+    chain:'elektron-mainnet', magic:'e1ec7a6e', seq:2,
+    frames:[{seq:2,peer_id:1,direction:'send',msg_type:'tx',payload_hex:'aabb',byte_len:2,ts:1}]
+  }).frames[0].direction, 'send');
+  assert.equal(validateSyncFrames({
+    chain:'elektron-mainnet', magic:'e1ec7a6e', seq:3,
+    frames:[{seq:3,peer_id:1,direction:'sent',msg_type:'inv',payload_hex:'ccdd',byte_len:2,ts:1}]
+  }).frames[0].direction, 'sent');
+  assert.throws(()=>validateSyncFrames({chain:'elektron-mainnet',magic:'e1ec7a6e',seq:1,frames:[],addr:'nope'}));
+  const idle=planOrchestraBurst([], {peerIds:[1,2]});
+  assert.equal(idle.peerPlans.length, 0);
+  const queue=createPayloadQueue();
+  assert.equal(dequeuePayloadNotes(queue).silent, true);
+  assert.equal(formatPayloadReadout(null), 'Waiting for sync frames');
+  const voice=assignPeerVoices([1])[0];
+  enqueuePayloadFrame(queue, snapshot.frames[0], voice);
+  const played=dequeuePayloadNotes(queue);
+  assert.equal(played.silent, false);
+  assert.match(formatPayloadReadout(played.active), /Peer #1 · Viola · headers · 4 B · 00000020 · nibble 1\/8/);
+});
+
+function drainQueuedPayload(queue, voice){
+  const notes=[];
+  const hex=[];
+  let startMarker=null;
+  while(payloadQueueSize(queue)>0){
+    const items=queue.byPeer.get(voice.peerId)||[];
+    const item=items[0];
+    if(item?.nibbleIndex===0){
+      startMarker=planPayloadNibble(item.frame, voice, 0);
+    }
+    const played=dequeuePayloadNotes(queue);
+    notes.push(...played.notes);
+    hex.push(...played.plans.map(plan=>plan.hex));
+  }
+  return {notes, hex:hex.join(''), startMarker};
+}
+
+test('payload queue keeps intact 80-byte headers and 256-byte tx frames for round-trip decode', ()=>{
+  assert.equal(PAYLOAD_QUEUE_CAP>=2048, true);
+  const voice=assignPeerVoices([1])[0];
+  const headersHex=('00000020'+'a1b2c3d4'.repeat(19)).slice(0,160);
+  const txHex=('f00dcafe'+'0123456789abcdef'.repeat(32)).slice(0,512);
+  assert.equal(headersHex.length, 160);
+  assert.equal(txHex.length, 512);
+
+  const headersFrame={seq:41,peer_id:1,direction:'recv',msg_type:'headers',payload_hex:headersHex,byte_len:80,ts:1798318000};
+  const txFrame={seq:42,peer_id:1,direction:'send',msg_type:'tx',payload_hex:txHex,byte_len:256,ts:1798318001};
+
+  const headersQueue=createPayloadQueue();
+  enqueuePayloadFrame(headersQueue, headersFrame, voice);
+  const queuedHeaders=headersQueue.byPeer.get(1);
+  assert.equal(queuedHeaders.length, 160);
+  assert.equal(queuedHeaders[0].nibbleIndex, 0);
+  assert.equal(queuedHeaders[0].symbol.hex, headersHex[0]);
+  const headersPlayed=drainQueuedPayload(headersQueue, voice);
+  assert.equal(headersPlayed.startMarker.nibbleIndex, 0);
+  assert.equal(headersPlayed.startMarker.accent, true);
+  assert.equal(headersPlayed.hex, headersHex);
+  assert.equal(decodePayloadNotes(headersPlayed.notes, voice), headersHex);
+
+  const txQueue=createPayloadQueue();
+  enqueuePayloadFrame(txQueue, txFrame, voice);
+  const queuedTx=txQueue.byPeer.get(1);
+  assert.equal(queuedTx.length, 512);
+  assert.equal(queuedTx[0].nibbleIndex, 0);
+  assert.equal(queuedTx[0].symbol.hex, txHex[0]);
+  const txPlayed=drainQueuedPayload(txQueue, voice);
+  assert.equal(txPlayed.startMarker.nibbleIndex, 0);
+  assert.equal(txPlayed.startMarker.accent, true);
+  assert.equal(txPlayed.hex, txHex);
+  assert.equal(decodePayloadNotes(txPlayed.notes, voice), txHex);
+});
+
+test('payload queue overflow drops oldest whole frames and never truncates a valid frame', ()=>{
+  const voice=assignPeerVoices([1])[0];
+  const queue=createPayloadQueue();
+  const frames=[];
+  for(let i=0;i<5;i++){
+    const payload=('ab'.repeat(256));
+    const frame={seq:i+1,peer_id:1,direction:'recv',msg_type:'tx',payload_hex:payload,byte_len:256,ts:1798318000+i};
+    frames.push(frame);
+    enqueuePayloadFrame(queue, frame, voice);
+  }
+  const queued=queue.byPeer.get(1);
+  assert.ok(queued.length<=PAYLOAD_QUEUE_CAP);
+  const seqs=[...new Set(queued.map(item=>item.frame.seq))];
+  assert.deepEqual(seqs, [2,3,4,5]);
+  for(const seq of seqs){
+    const nibbles=queued.filter(item=>item.frame.seq===seq);
+    assert.equal(nibbles.length, 512);
+    assert.equal(nibbles[0].nibbleIndex, 0);
+  }
+  const lone=createPayloadQueue();
+  enqueuePayloadFrame(lone, frames[0], voice);
+  assert.equal(lone.byPeer.get(1).length, 512);
+  assert.equal(lone.byPeer.get(1)[0].nibbleIndex, 0);
 });
 
 test('repository text never references Philharmonia samples', ()=>{

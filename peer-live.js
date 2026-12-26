@@ -4,7 +4,11 @@ import {
 } from './peer-counter-engine.js';
 import {createPeerAudio,bindAudioControls,playbackSummary} from './peer-audio.js';
 import {
-  assignPeerVoices,planOrchestraBurst,CHAINS,ELEKTRON_MAGIC
+  assignPeerVoices,planOrchestraBurst,CHAINS,ELEKTRON_MAGIC,
+  createVoiceSlotMap,bassLoopGate,planChainBeaconStep,nextBeaconIndex,
+  deriveSyncFramesUrl,validateSyncFrames,createPayloadQueue,enqueuePayloadFrame,
+  dequeuePayloadNotes,payloadQueueSize,formatPayloadReadout,PAYLOAD_STEP_SEC,
+  voiceForPeer
 } from './peer-orchestra-audio.js';
 
 const endpoint=document.querySelector('#endpoint');
@@ -21,6 +25,7 @@ const rosterEl=document.querySelector('#peer-roster');
 const rosterEmpty=document.querySelector('#peer-roster-empty');
 const beaconChain=document.querySelector('#beacon-chain');
 const beaconStep=document.querySelector('#beacon-step');
+const payloadReadout=document.querySelector('#payload-readout');
 const audio=createPeerAudio();
 bindAudioControls({
   audio,
@@ -32,9 +37,17 @@ bindAudioControls({
 });
 
 let session=createFeedSession();
-let timer=null,staleTimer=null,abort=null,busy=false,connecting=false,connected=false;
+let timer=null,staleTimer=null,bassTimer=null,payloadTimer=null,abort=null,busy=false,connecting=false,connected=false;
 let beaconIndex=0;
 let lastActivity=new Map();
+let slotMap=createVoiceSlotMap();
+let liveRows=[];
+let livePeerCount=0;
+let chainMagic=ELEKTRON_MAGIC;
+let syncSeq=0;
+let syncFramesAvailable=true;
+let payloadQueue=createPayloadQueue();
+let lastVoices=[];
 
 function formatTime(ts){
   return ts?new Date(ts).toLocaleTimeString():'—';
@@ -44,10 +57,21 @@ function setObservedStale(stale){
   observed?.classList.toggle('stale',stale);
 }
 
+function currentGate(){
+  const state=audio.getState();
+  return bassLoopGate({
+    connected:connected&&feedFreshness(session)==='live',
+    livePeerCount,
+    muted:state.muted,
+    suspended:state.contextState!=='running',
+    stopped:!connected
+  });
+}
+
 function renderBeacon(plan=null){
-  beaconChain.textContent=`${CHAINS.elektron.name} · ${ELEKTRON_MAGIC}`;
-  if(plan&&!plan.silent&&plan.bass&&!plan.bass.silent){
-    beaconStep.textContent=`Step ${plan.bass.step+1}/${plan.bass.cycleLength} · ${plan.bass.label} · ${plan.bass.name}`;
+  beaconChain.textContent=`${CHAINS.elektron.name} · ${chainMagic}`;
+  if(plan&&!plan.silent){
+    beaconStep.textContent=`Step ${plan.step+1}/${plan.cycleLength} · ${plan.label} · ${plan.name}`;
     beaconStep.dataset.state='playing';
   }else{
     beaconStep.textContent='Silent';
@@ -55,8 +79,20 @@ function renderBeacon(plan=null){
   }
 }
 
+function renderPayload(active=payloadQueue.active){
+  if(!payloadReadout)return;
+  if(payloadQueueSize(payloadQueue)===0&&!active){
+    payloadReadout.textContent='Waiting for sync frames';
+    payloadReadout.dataset.state='idle';
+    return;
+  }
+  payloadReadout.textContent=formatPayloadReadout(active);
+  payloadReadout.dataset.state=active?'playing':'idle';
+}
+
 function renderRoster(rows=[],events=[]){
-  const voices=assignPeerVoices(rows.map(row=>row.id));
+  const voices=assignPeerVoices(rows.map(row=>row.id),slotMap);
+  lastVoices=voices;
   const voiceByPeer=new Map(voices.map(voice=>[voice.peerId,voice]));
   for(const event of events){
     lastActivity.set(event.id,`${event.direction} ${event.type} (+${event.bytes} B)`);
@@ -104,12 +140,12 @@ function renderFreshness(){
     badge.dataset.state='stale';
     setObservedStale(true);
     status.textContent=`Feed stale. Last successful observation ${formatTime(session.lastSuccessAt)}. Displayed rows are not live.`;
-    renderBeacon(null);
+    haltPerformance();
   }else{
     badge.textContent=session.lastSuccessAt?`Offline · last update ${formatTime(session.lastSuccessAt)}`:'Offline';
     badge.dataset.state='offline';
     setObservedStale(true);
-    renderBeacon(null);
+    haltPerformance();
   }
   lastUpdate.textContent=`Last update: ${formatTime(session.lastSuccessAt)}`;
   return freshness;
@@ -118,8 +154,9 @@ function renderFreshness(){
 function renderEvents(result){
   const plan=planOrchestraBurst(result.events,{
     peerIds:(result.rows||[]).map(row=>row.id),
-    magic:ELEKTRON_MAGIC,
-    beaconStep:beaconIndex
+    magic:chainMagic,
+    beaconStep:beaconIndex,
+    slotMap
   });
   eventsEl.replaceChildren();
   plan.events.forEach(e=>{
@@ -146,20 +183,19 @@ function httpsEndpoint(){
   return url.href;
 }
 
-async function fetchFeed(signal){
+async function fetchJson(url,signal){
   const timeout=new AbortController();
   const timerId=setTimeout(()=>timeout.abort(),FETCH_TIMEOUT_MS);
   const onAbort=()=>timeout.abort();
   signal.addEventListener('abort',onAbort);
   try{
-    const response=await fetch(endpoint.value,{
+    const response=await fetch(url,{
       signal:timeout.signal,
       cache:'no-store',
       credentials:'omit',
       headers:{Accept:'application/json'}
     });
-    if(!response.ok)throw Error('HTTP '+response.status);
-    return validateFeed(await response.json(),{strict:true});
+    return response;
   }catch(e){
     if(e.name==='AbortError'){
       if(signal.aborted)throw e;
@@ -172,6 +208,102 @@ async function fetchFeed(signal){
   }
 }
 
+async function fetchFeed(signal){
+  const response=await fetchJson(endpoint.value,signal);
+  if(!response.ok)throw Error('HTTP '+response.status);
+  return validateFeed(await response.json(),{strict:true});
+}
+
+async function fetchSyncFrames(signal){
+  if(!syncFramesAvailable)return null;
+  const url=deriveSyncFramesUrl(endpoint.value,syncSeq);
+  if(!url)return null;
+  const response=await fetchJson(url,signal);
+  if(response.status===404){
+    syncFramesAvailable=false;
+    return null;
+  }
+  if(!response.ok)throw Error('HTTP '+response.status);
+  return validateSyncFrames(await response.json());
+}
+
+function haltPerformance(){
+  if(bassTimer)clearTimeout(bassTimer);
+  if(payloadTimer)clearTimeout(payloadTimer);
+  bassTimer=null;
+  payloadTimer=null;
+  audio.stopAll();
+  renderBeacon(null);
+  if(payloadQueueSize(payloadQueue)===0)renderPayload(null);
+}
+
+function scheduleBassLoop(){
+  if(bassTimer)clearTimeout(bassTimer);
+  bassTimer=null;
+  const gate=currentGate();
+  if(!gate.play){
+    renderBeacon(null);
+    return;
+  }
+  const plan=planChainBeaconStep(chainMagic,beaconIndex);
+  audio.playNotes(plan.notes);
+  renderBeacon(plan);
+  beaconIndex=nextBeaconIndex(beaconIndex,{
+    muted:audio.getState().muted,
+    suspended:audio.getState().contextState!=='running',
+    playing:true
+  });
+  bassTimer=setTimeout(scheduleBassLoop,Math.max(80,plan.waitSec*1000));
+}
+
+function schedulePayloadStream(){
+  if(payloadTimer)clearTimeout(payloadTimer);
+  payloadTimer=null;
+  const gate=currentGate();
+  if(!gate.play){
+    renderPayload(payloadQueue.active);
+    return;
+  }
+  if(payloadQueueSize(payloadQueue)>0){
+    const drained=dequeuePayloadNotes(payloadQueue);
+    if(!drained.silent)audio.playNotes(drained.notes);
+    renderPayload(drained.active);
+    if(drained.active){
+      lastActivity.set(drained.active.peerId,`${drained.active.msgType} payload nibble ${drained.active.nibbleIndex}/${drained.active.nibbleCount}`);
+      renderRoster(liveRows);
+    }
+  }else{
+    payloadQueue.active=null;
+    renderPayload(null);
+  }
+  payloadTimer=setTimeout(schedulePayloadStream,Math.max(60,PAYLOAD_STEP_SEC*1000));
+}
+
+function syncPerformance(){
+  const gate=currentGate();
+  if(!gate.play){
+    haltPerformance();
+    return;
+  }
+  if(!bassTimer)scheduleBassLoop();
+  if(!payloadTimer)schedulePayloadStream();
+}
+
+function ingestSyncFrames(snapshot,voices){
+  if(!snapshot)return;
+  if(snapshot.magic)chainMagic=snapshot.magic;
+  const voiceList=voices||lastVoices;
+  const fresh=snapshot.frames.filter(frame=>frame.seq>syncSeq);
+  for(const frame of fresh){
+    const voice=voiceForPeer(frame.peer_id,voiceList);
+    if(!voice)continue;
+    enqueuePayloadFrame(payloadQueue,frame,voice);
+    lastActivity.set(frame.peer_id,`${frame.direction} ${frame.msg_type} payload (${frame.byte_len} B)`);
+  }
+  const newest=fresh.reduce((max,frame)=>Math.max(max,frame.seq),syncSeq);
+  syncSeq=Math.max(syncSeq,snapshot.seq,newest);
+}
+
 async function poll(){
   if(busy||!abort||!connected)return;
   busy=true;
@@ -179,32 +311,47 @@ async function poll(){
     const rows=await fetchFeed(abort.signal);
     if(!connected)return;
     const result=applyPollSuccess(session,rows);
+    liveRows=result.rows;
+    livePeerCount=result.rows.length;
     summary.textContent=`${result.active} negotiated / ${result.total} peer entries`;
     const plan=renderEvents(result);
     renderRoster(result.rows,result.baseline||result.recovered?[]:result.events);
+    try{
+      const frames=await fetchSyncFrames(abort.signal);
+      if(frames)ingestSyncFrames(frames,plan.voices);
+    }catch(syncError){
+      if(syncError.name==='AbortError'&&(!abort||abort.signal.aborted))throw syncError;
+    }
     if(result.recovered){
       status.textContent='Recovered — baseline reset (listening for new activity)';
-      renderBeacon(null);
     }else if(result.baseline){
       status.textContent='Connected. Silent baseline captured; listening for new activity.';
-      renderBeacon(null);
     }else if(result.events.length){
-      const audioResult=audio.playBurst(plan);
-      beaconIndex=plan.nextBeaconStep;
-      renderBeacon(plan);
+      const peerOnly={...plan,bass:{silent:true,notes:[]},silent:plan.peerPlans.length===0};
+      const audioResult=audio.playBurst(peerOnly);
       status.textContent=`${result.events.length} observed counter increases (${playbackSummary(plan,audioResult)})`;
     }else if(result.resets){
       status.textContent=`Connected. ${result.resets} peer counter reset${result.resets===1?'':'s'} re-baselined silently.`;
-      renderBeacon(null);
     }else{
-      status.textContent='Connected. No new counter changes.';
-      renderBeacon(null);
+      status.textContent=syncFramesAvailable
+        ?'Connected. Listening for peer deltas and sync frames.'
+        :'Connected. No new counter changes.';
     }
     lastUpdate.textContent=`Last update: ${formatTime(session.lastSuccessAt)}`;
     renderFreshness();
+    if(livePeerCount<1){
+      haltPerformance();
+      payloadQueue=createPayloadQueue();
+      renderPayload(null);
+    }else{
+      syncPerformance();
+    }
+    renderPayload(payloadQueue.active);
   }catch(e){
     if(e.name==='AbortError'&&(!abort||abort.signal.aborted))return;
     applyPollFailure(session);
+    liveRows=[];
+    livePeerCount=0;
     eventsEl.replaceChildren();
     summary.textContent=session.lastSuccessAt
       ?`Feed offline. Last successful observation ${formatTime(session.lastSuccessAt)}.`
@@ -212,7 +359,9 @@ async function poll(){
     truncation.hidden=true;
     status.textContent='Feed unavailable: '+e.message;
     renderRoster([]);
-    renderBeacon(null);
+    haltPerformance();
+    payloadQueue=createPayloadQueue();
+    renderPayload(null);
     renderFreshness();
   }finally{
     busy=false;
@@ -226,12 +375,21 @@ function disconnect(){
   if(staleTimer)clearInterval(staleTimer);
   timer=null;
   staleTimer=null;
+  haltPerformance();
   if(abort)abort.abort();
   abort=null;
   session=createFeedSession();
   busy=false;
   beaconIndex=0;
   lastActivity=new Map();
+  slotMap=createVoiceSlotMap();
+  liveRows=[];
+  livePeerCount=0;
+  chainMagic=ELEKTRON_MAGIC;
+  syncSeq=0;
+  syncFramesAvailable=true;
+  payloadQueue=createPayloadQueue();
+  lastVoices=[];
   start.disabled=false;
   stop.disabled=true;
   endpoint.disabled=false;
@@ -243,8 +401,16 @@ function disconnect(){
   status.textContent='Disconnected.';
   renderRoster([]);
   renderBeacon(null);
+  renderPayload(null);
   renderFreshness();
 }
+
+audio.onStateChange(()=>{
+  if(!connected)return;
+  const gate=currentGate();
+  if(!gate.play)haltPerformance();
+  else syncPerformance();
+});
 
 start.addEventListener('click',async()=>{
   if(connecting||connected||start.disabled)return;
@@ -261,10 +427,18 @@ start.addEventListener('click',async()=>{
     session=createFeedSession();
     beaconIndex=0;
     lastActivity=new Map();
+    slotMap=createVoiceSlotMap();
+    syncSeq=0;
+    syncFramesAvailable=true;
+    payloadQueue=createPayloadQueue();
     await poll();
     if(!connected)return;
     timer=setInterval(poll,POLL_INTERVAL_MS);
-    staleTimer=setInterval(renderFreshness,1000);
+    staleTimer=setInterval(()=>{
+      renderFreshness();
+      const gate=currentGate();
+      if(!gate.play)haltPerformance();
+    },1000);
   }catch(e){
     disconnect();
     status.textContent='Cannot connect: '+e.message;
@@ -276,4 +450,5 @@ start.addEventListener('click',async()=>{
 stop.addEventListener('click',disconnect);
 renderRoster([]);
 renderBeacon(null);
+renderPayload(null);
 renderFreshness();

@@ -13,7 +13,7 @@
       "role": "chain-beacon",
       "rootMidi": 38,
       "rootHz": 73.42,
-      "pitchShiftSemitones": 14,
+      "pitchShiftSemitones": 20,
       "file": "samples/vsco2-cc0/contrabass-d2.mp3",
       "sha256": "dca0c1b1ebf710279ec80b91dfb4b584a50361273b94994db30d1b29369cae77",
       "upstreamFile": "Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_D1_v1_rr1.wav",
@@ -69,17 +69,17 @@
     {
       "id": "trumpet",
       "family": "brass",
-      "register": "mid",
+      "register": "mid-high",
       "role": "peer",
-      "rootMidi": 62,
-      "rootHz": 293.66,
+      "rootMidi": 74,
+      "rootHz": 587.33,
       "pitchShiftSemitones": 12,
       "file": "samples/vsco2-cc0/trumpet-d4.mp3",
       "sha256": "259bf2e0fd3fa869b031bf9ea9fa3bba45512e2c27eade7212354e22e2326b20",
       "upstreamFile": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_D4_v1_rr1.wav",
       "upstreamSha256": "fa4a3f77ead22cb58afdaa1732b9b6c8ec6033708ae339df6446a56c1b7cc8e9",
       "filenamePitch": "D4",
-      "measuredPitch": "D4"
+      "measuredPitch": "D5"
     },
     {
       "id": "oboe",
@@ -131,15 +131,15 @@
       "family": "woodwind",
       "register": "high",
       "role": "peer",
-      "rootMidi": 79,
-      "rootHz": 783.99,
+      "rootMidi": 91,
+      "rootHz": 1567.98,
       "pitchShiftSemitones": 12,
       "file": "samples/vsco2-cc0/piccolo-g5.mp3",
       "sha256": "6e7f239fb440cf9d7e58a945e768ed310f7afd7911f99ce5533deb8d1b297f5a",
       "upstreamFile": "Woodwinds/Piccolo/Sus/piccolo_G5_sustain1.wav",
       "upstreamSha256": "1d12025a1985e51c4223b21b03baa9dc3c4f6a344f0358bcdcfdecce41158cd5",
       "filenamePitch": "G5",
-      "measuredPitch": "G5"
+      "measuredPitch": "G6"
     }
   ]
 }

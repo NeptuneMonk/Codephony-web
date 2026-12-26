@@ -30,6 +30,9 @@ input[type=url],textarea{background:#0d1728;color:#e9f4ff;border:1px solid #3044
 .beacon-readout p{margin:.2rem 0;color:#c3d0e4;font-size:.95rem}
 #beacon-step[data-state=silent]{color:#9aabc0}
 #beacon-step[data-state=playing]{color:#f4c681;font-weight:700}
+.payload-readout p{overflow-wrap:anywhere}
+#payload-readout[data-state=idle]{color:#9aabc0}
+#payload-readout[data-state=playing]{color:#f4c681;font-weight:700}
 .peer-roster{list-style:none;margin:.6rem 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11.5rem),1fr));gap:.6rem}
 .peer-card{background:#0d1728;border:1px solid #30445d;border-radius:12px;padding:.7rem .8rem;display:flex;flex-direction:column;gap:.25rem}
 .peer-card strong{font-size:.95rem}

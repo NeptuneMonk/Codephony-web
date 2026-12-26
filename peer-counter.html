@@ -33,20 +33,20 @@
     </section>
     <details class="listening-key">
       <summary>Listening Key</summary>
-      <p>Sound plays only when a real peer counter increases. Silence means no new measured activity. Each connected peer keeps one distinct CC0 instrument in the mid/upper register. The contrabass is reserved for the Chain-ID bass line and stays silent unless real byte deltas arrive.</p>
+      <p>Sound plays only when a real peer counter increases. Silence means no new measured activity. Each peer keeps a sticky CC0 instrument slot while snapshots stay connected. The contrabass Chain-ID bass uses the phone-audible 2-bar groove and stays silent unless real byte deltas arrive.</p>
       <h3>Peer voices</h3>
       <ul>
         <li>Slot 0 · viola · mid · far left</li>
         <li>Slot 1 · violin · mid · left</li>
         <li>Slot 2 · harp · mid · left-center</li>
-        <li>Slot 3 · trumpet · mid · near center</li>
+        <li>Slot 3 · trumpet · mid-high · near center</li>
         <li>Slot 4 · oboe · mid-high · right-center</li>
         <li>Slot 5 · clarinet · mid-high · right</li>
         <li>Slot 6 · flute · high · far right</li>
         <li>Slot 7 · piccolo · high · far right</li>
       </ul>
       <h3>Chain-ID bass</h3>
-      <p>Contrabass plays a D Dorian cycle from the 4-byte network magic. Step 0 is a D1–D2 sync marker. Steps 1–8 map each magic nibble to a bass pitch. Elektron mainnet magic is e1ec7a6e. The cycle advances only on real traffic.</p>
+      <p>Contrabass plays a 2-bar D Dorian groove from the 4-byte network magic in MIDI 45–57. Beat 1 is a D3+A2 sync marker, then eight magic nibbles, a CRC-4 checksum, and a D3 pickup. Elektron mainnet magic is e1ec7a6e. Manual snapshots advance the groove only on real traffic, and mute or suspend pauses the beacon index.</p>
       <h3>Message motifs</h3>
       <ul>
         <li><strong>ping / pong</strong> — open-fifth call, tonic answer.</li>
