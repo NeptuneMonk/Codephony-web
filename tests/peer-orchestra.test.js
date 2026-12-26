@@ -21,7 +21,8 @@ import {
   CHORD_SYMBOL_TABLE, CHORD_SYMBOL_COUNT, CHORD_VOICE_GAIN, CHORD_ALPHABET_SIZE,
   encodePayloadToChords, decodeChordsToPayload, chordAlphabetForVoice,
   chordIndicesForSymbol, PAYLOAD_STEP_SEC, PAYLOAD_BITS_PER_SEC,
-  INSTRUMENT_ENVELOPES, chordMinGap
+  INSTRUMENT_ENVELOPES, chordMinGap, PEER_CHORD_ALPHABETS,
+  HARP_SAMPLE_DURATION_SEC, HARP_CHORD_DURATION_SEC, playbackRateFor
 } from '../peer-orchestra-audio.js';
 
 const ROOT=new URL('..', import.meta.url).pathname;
@@ -270,8 +271,8 @@ test('manifest, codebook, and license files are present and consistent', ()=>{
   assert.equal(codebook.version, 4);
   assert.equal(codebook.chain_beacon.midiRange[0], 45);
   assert.equal(codebook.chain_beacon.midiRange[1], 57);
-  assert.equal(codebook.payload_stream.unit.includes('12-bit'), true);
-  assert.equal(codebook.payload_stream.codec.tableLength, 4096);
+  assert.equal(codebook.payload_stream.unit.includes('6-bit'), true);
+  assert.equal(codebook.payload_stream.codec.tableLength, 64);
   assert.equal(manifest.instruments.find(inst=>inst.id==='trumpet').rootMidi, 74);
   assert.equal(manifest.instruments.find(inst=>inst.id==='piccolo').rootMidi, 91);
   assert.equal(INSTRUMENTS.trumpet.rootMidi, 74);
@@ -332,7 +333,7 @@ test('public pages expose a listening key, peer badges, and chain beacon readout
   assert.match(liveHtml, /Waiting for sync frames/);
   assert.match(liveHtml, /id="payload-readout"/);
   assert.match(liveHtml, /4-voice/);
-  assert.match(liveHtml, /40 bits\/sec/);
+  assert.match(liveHtml, /30 bits\/sec/);
   const audio=readFileSync(join(ROOT,'peer-audio.js'),'utf8');
   assert.match(audio, /DynamicsCompressor/);
   assert.match(audio, /createBiquadFilter/);
@@ -381,36 +382,53 @@ test('sticky peer_id to instrument pinning survives peer churn', ()=>{
   assert.equal(afterJoin.find(v=>v.peerId===4).instrument, 'viola');
 });
 
-test('each peer instrument has a strictly ascending unique 20-note D Dorian alphabet at or above MIDI 62', ()=>{
+function symbolBitsToHex(symbol){
+  const bits=[];
+  for(let bit=5;bit>=0;bit--)bits.push((symbol>>bit)&1);
+  bits.push(0,0);
+  const hi=(bits[0]<<3)|(bits[1]<<2)|(bits[2]<<1)|bits[3];
+  const lo=(bits[4]<<3)|(bits[5]<<2)|(bits[6]<<1)|bits[7];
+  return `${hi.toString(16)}${lo.toString(16)}`;
+}
+
+test('each peer instrument has a strictly ascending unique 8-note D Dorian alphabet inside +/-12 semitones', ()=>{
   const classes=new Set(DORIAN_DEGREES.map(d=>(62+d)%12));
+  const expected={
+    viola:[62,64,65,67,69,71,72,74],
+    violin:[62,64,65,67,69,71,72,74],
+    harp:[62,64,65,67,69,71,72,74],
+    trumpet:[69,71,72,74,76,77,79,81],
+    oboe:[69,71,72,74,76,77,79,81],
+    clarinet:[69,71,72,74,76,77,79,81],
+    flute:[74,76,77,79,81,83,84,86],
+    piccolo:[81,83,84,86,88,89,91,93]
+  };
   for(const voice of assignPeerVoices([1,2,3,4,5,6,7,8])){
     const alphabet=chordAlphabetForVoice(voice);
+    const inst=INSTRUMENTS[voice.instrument];
     assert.equal(alphabet.length, CHORD_ALPHABET_SIZE);
-    assert.equal(new Set(alphabet.map(item=>item.midi)).size, 20);
+    assert.deepEqual(alphabet.map(item=>item.midi), expected[voice.instrument]);
+    assert.deepEqual(PEER_CHORD_ALPHABETS[voice.instrument], expected[voice.instrument]);
+    assert.equal(new Set(alphabet.map(item=>item.midi)).size, 8);
     assert.ok(alphabet[0].midi>=PEER_MIN_MIDI);
     assert.ok(alphabet[0].midi-BASS_MAX_MIDI>=5);
     for(let i=0;i<alphabet.length;i++){
       assert.ok(alphabet[i].midi>=PEER_MIN_MIDI);
       assert.ok(alphabet[i].midi<=PEER_MAX_MIDI);
+      assert.ok(Math.abs(alphabet[i].midi-inst.rootMidi)<=inst.pitchShiftSemitones);
       assert.equal(classes.has(((alphabet[i].midi%12)+12)%12), true);
       if(i>0)assert.ok(alphabet[i].midi>alphabet[i-1].midi);
-    }
-    if(voice.instrument==='piccolo'||voice.instrument==='flute'){
-      assert.ok(alphabet[19].midi<=95, `${voice.instrument} top ${alphabet[19].midi}`);
     }
   }
 });
 
-test('all 4096 12-bit symbols round-trip as unique 4-voice chords on every peer instrument', ()=>{
+test('all 64 6-bit symbols round-trip as unique 4-voice chords on every peer instrument', ()=>{
   assert.equal(CHORD_SYMBOL_TABLE.length, CHORD_SYMBOL_COUNT);
-  assert.equal(new Set(CHORD_SYMBOL_TABLE.map(item=>item.join(','))).size, 4096);
-  assert.ok(CHORD_SYMBOL_TABLE.filter(indices=>chordMinGap(indices)>=2).length>=2380);
+  assert.equal(new Set(CHORD_SYMBOL_TABLE.map(item=>item.join(','))).size, 64);
   for(const voice of assignPeerVoices([1,2,3,4,5,6,7,8])){
-    for(let symbol=0;symbol<4096;symbol++){
-      const n0=(symbol>>8)&15;
-      const n1=(symbol>>4)&15;
-      const n2=symbol&15;
-      const hex=`${n0.toString(16)}${n1.toString(16)}${n2.toString(16)}0`;
+    const inst=INSTRUMENTS[voice.instrument];
+    for(let symbol=0;symbol<64;symbol++){
+      const hex=symbolBitsToHex(symbol);
       const chords=encodePayloadToChords(hex, voice);
       assert.equal(chords[0].value, symbol);
       assert.equal(chords[0].indices.length, 4);
@@ -418,10 +436,11 @@ test('all 4096 12-bit symbols round-trip as unique 4-voice chords on every peer 
       assert.deepEqual(chords[0].indices, chordIndicesForSymbol(symbol));
       assert.ok(chords[0].indices[0]<chords[0].indices[1] && chords[0].indices[1]<chords[0].indices[2] && chords[0].indices[2]<chords[0].indices[3]);
       for(const midi of chords[0].midis){
-        assert.ok(midi>=PEER_MIN_MIDI);
-        assert.ok(midi<=PEER_MAX_MIDI);
+        assert.ok(midi>=PEER_MIN_MIDI, `${voice.instrument} midi ${midi}`);
+        assert.ok(Math.abs(midi-inst.rootMidi)<=inst.pitchShiftSemitones, `${voice.instrument} midi ${midi} root ${inst.rootMidi}`);
+        assert.ok(Math.abs(midi-inst.rootMidi)<=12);
       }
-      assert.equal(decodeChordsToPayload(chords, voice, 3), hex.slice(0,3));
+      assert.equal(decodeChordsToPayload(chords, voice, hex.length), hex);
     }
   }
 });
@@ -430,9 +449,9 @@ test('sync-frames chord encoding round-trips payload_hex on each peer voice', ()
   const hex='00000020a1b2c3d4';
   for(const voice of assignPeerVoices([1,2,3,4,5,6,7,8])){
     const alphabet=payloadAlphabetForVoice(voice);
-    assert.equal(alphabet.length, 20);
+    assert.equal(alphabet.length, 8);
     const encoded=encodePayloadToChords(hex, voice);
-    assert.equal(encoded.length, 6);
+    assert.equal(encoded.length, Math.ceil((hex.length*4)/6));
     assert.equal(decodeChordsToPayload(encoded, voice, hex.length), hex);
     assert.equal(decodePayloadNotes(encoded.flatMap(chord=>chord.midis.map(midi=>({midi}))), voice, hex.length), hex);
     const legacy=encodePayloadHex(hex, voice);
@@ -477,7 +496,7 @@ test('sync-frames URL derivation, validation, and idle payload silence', ()=>{
   const played=dequeuePayloadNotes(queue);
   assert.equal(played.silent, false);
   assert.equal(played.notes.length, 4);
-  assert.match(formatPayloadReadout(played.active), /Peer #1 · Viola 4-voice · headers · 4 B · 00000020 · chord 1\/3 · 40 bps/);
+  assert.match(formatPayloadReadout(played.active), /Peer #1 · Viola 4-voice · headers · 4 B · 00000020 · chord 1\/6 · 30 bps/);
 });
 
 function drainQueuedPayload(queue, voice){
@@ -498,9 +517,9 @@ function drainQueuedPayload(queue, voice){
 }
 
 test('payload queue keeps intact 80-byte headers and 256-byte tx frames for round-trip decode', ()=>{
-  assert.equal(PAYLOAD_QUEUE_CAP>=768, true);
-  assert.equal(PAYLOAD_STEP_SEC, 0.3);
-  assert.equal(PAYLOAD_BITS_PER_SEC, 40);
+  assert.equal(PAYLOAD_QUEUE_CAP>=1024, true);
+  assert.equal(PAYLOAD_STEP_SEC, 0.2);
+  assert.equal(PAYLOAD_BITS_PER_SEC, 30);
   const voice=assignPeerVoices([1])[0];
   const headersHex=('00000020'+'a1b2c3d4'.repeat(19)).slice(0,160);
   const txHex=('f00dcafe'+'0123456789abcdef'.repeat(32)).slice(0,512);
@@ -513,26 +532,24 @@ test('payload queue keeps intact 80-byte headers and 256-byte tx frames for roun
   const headersQueue=createPayloadQueue();
   enqueuePayloadFrame(headersQueue, headersFrame, voice);
   const queuedHeaders=headersQueue.byPeer.get(1);
-  assert.equal(queuedHeaders.length, 54);
+  assert.equal(queuedHeaders.length, 107);
   assert.equal(queuedHeaders[0].chordIndex, 0);
-  assert.equal(queuedHeaders[0].chord.hex, headersHex.slice(0,3));
   const headersPlayed=drainQueuedPayload(headersQueue, voice);
   assert.equal(headersPlayed.startMarker.chordIndex, 0);
   assert.equal(headersPlayed.startMarker.accent, true);
-  assert.equal(headersPlayed.chords.length, 54);
+  assert.equal(headersPlayed.chords.length, 107);
   assert.equal(decodeChordsToPayload(headersPlayed.chords, voice, 160), headersHex);
   assert.equal(decodePayloadNotes(headersPlayed.notes, voice, 160), headersHex);
 
   const txQueue=createPayloadQueue();
   enqueuePayloadFrame(txQueue, txFrame, voice);
   const queuedTx=txQueue.byPeer.get(1);
-  assert.equal(queuedTx.length, 171);
+  assert.equal(queuedTx.length, 342);
   assert.equal(queuedTx[0].chordIndex, 0);
-  assert.equal(queuedTx[0].chord.hex, txHex.slice(0,3));
   const txPlayed=drainQueuedPayload(txQueue, voice);
   assert.equal(txPlayed.startMarker.chordIndex, 0);
   assert.equal(txPlayed.startMarker.accent, true);
-  assert.equal(txPlayed.chords.length, 171);
+  assert.equal(txPlayed.chords.length, 342);
   assert.equal(decodeChordsToPayload(txPlayed.chords, voice, 512), txHex);
   assert.equal(decodePayloadNotes(txPlayed.notes, voice, 512), txHex);
 });
@@ -550,16 +567,16 @@ test('payload queue overflow drops oldest whole frames and never truncates a val
   const queued=queue.byPeer.get(1);
   assert.ok(queued.length<=PAYLOAD_QUEUE_CAP);
   const seqs=[...new Set(queued.map(item=>item.frame.seq))];
-  assert.deepEqual(seqs, [2,3,4,5]);
+  assert.deepEqual(seqs, [4,5]);
   for(const seq of seqs){
     const chords=queued.filter(item=>item.frame.seq===seq);
-    assert.equal(chords.length, 171);
+    assert.equal(chords.length, 342);
     assert.equal(chords[0].chordIndex, 0);
-    assert.equal(chords.at(-1).chordIndex, 170);
+    assert.equal(chords.at(-1).chordIndex, 341);
   }
   const lone=createPayloadQueue();
   enqueuePayloadFrame(lone, frames[0], voice);
-  assert.equal(lone.byPeer.get(1).length, 171);
+  assert.equal(lone.byPeer.get(1).length, 342);
   assert.equal(lone.byPeer.get(1)[0].chordIndex, 0);
 });
 
@@ -572,7 +589,9 @@ test('4-voice chord gain plus doubled chain-id bass stays under the master limit
       peer_id:voice.peerId,msg_type:'headers',payload_hex:'ffeedd',byte_len:3,direction:'recv',seq:1,ts:1
     }, voice, 0);
     assert.equal(chord.notes.length, 4);
-    assert.ok(chord.notes.every(note=>note.duration>=0.62 && note.duration<=0.90));
+    const maxDuration=voice.instrument==='harp'?0.50:0.56;
+    const minDuration=voice.instrument==='harp'?0.46:0.50;
+    assert.ok(chord.notes.every(note=>note.duration>=minDuration && note.duration<=maxDuration));
     const envelope=INSTRUMENT_ENVELOPES[voice.instrument];
     assert.ok(chord.notes.every(note=>note.attack===envelope.attack && note.release===envelope.release));
     for(let step=0;step<11;step++){
@@ -587,6 +606,22 @@ test('4-voice chord gain plus doubled chain-id bass stays under the master limit
     }
   }
   assert.ok(maxMixed<1);
+});
+
+test('harp chord duration never exceeds the pitched sample length', ()=>{
+  const harp=assignPeerVoices([1,2,3])[2];
+  assert.equal(harp.instrument, 'harp');
+  const maxRate=Math.max(...chordAlphabetForVoice(harp).map(pitch=>playbackRateFor(pitch.midi, 'harp')));
+  assert.ok(Math.abs(maxRate-2)<1e-12);
+  const playable=HARP_SAMPLE_DURATION_SEC/maxRate;
+  assert.ok(playable>0.54);
+  const chord=planPayloadChord({
+    peer_id:3,msg_type:'headers',payload_hex:'ffeedd',byte_len:3,direction:'recv',seq:1,ts:1
+  }, harp, 0);
+  assert.ok(chord.notes.every(note=>note.duration<=HARP_CHORD_DURATION_SEC+0.02));
+  assert.ok(chord.notes.every(note=>note.duration<=playable));
+  assert.ok(INSTRUMENT_ENVELOPES.harp.duration<=playable);
+  assert.equal(INSTRUMENT_ENVELOPES.harp.loop, false);
 });
 
 test('peer payload chords stay silent on an empty queue and keep zero fillers', ()=>{

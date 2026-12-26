@@ -56,7 +56,7 @@
       <h3>Chain-ID bass</h3>
       <p>Contrabass loops a 2-bar D Dorian groove at 100 BPM in the phone-audible MIDI 45–57 band. Beat 1 is a D3+A2 sync marker. The next eight notes encode the 4-byte magic, then a CRC-4 checksum nibble, then a D3 pickup. Elektron mainnet magic is e1ec7a6e.</p>
       <h3>Live payload stream</h3>
-      <p>When the feed URL ends in /peers, the page also polls the sibling /sync-frames?after=&lt;seq&gt; endpoint. Each peer plays sustained 4-voice orchestral section chords: every 3 payload_hex nibbles (12 bits) become one open D Dorian chord on that peer's pinned instrument. Chords step every 300 ms at 40 bits/sec and overlap with legato so the stream sounds like chamber harmony rather than short chirps. If /sync-frames is missing, /peers byte-delta motifs stay sustained and musical. Quiet feeds show Waiting for sync frames.</p>
+      <p>When the feed URL ends in /peers, the page also polls the sibling /sync-frames?after=&lt;seq&gt; endpoint. Each peer plays sustained 4-voice orchestral section chords: every 6 payload bits become one open D Dorian chord from that instrument's natural 8-note octave. Chords step every 200 ms at 30 bits/sec and overlap with legato so the stream sounds like chamber harmony rather than short chirps. If /sync-frames is missing, /peers byte-delta motifs stay sustained and musical. Quiet feeds show Waiting for sync frames.</p>
       <h3>Message motifs</h3>
       <ul>
         <li><strong>ping / pong</strong> — open-fifth call, tonic answer.</li>
