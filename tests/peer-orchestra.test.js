@@ -25,7 +25,7 @@ import {
   HARP_SAMPLE_DURATION_SEC, HARP_MAX_NOTE_DURATION_SEC, HARP_SAMPLE_LIMIT_SEC, playbackRateFor,
   encodePayloadToStripedBeats, decodeStripedBeatsToPayload, planStripedBeat,
   STRIPED_LANE_COUNT, STRIPED_BEAT_QUEUE_CAP, STRIPED_THROUGHPUT_BPS,
-  STRIPED_LANE_GAIN, STRIPED_PEER_GAIN, PAYLOAD_BITS_PER_BEAT, SYMPHONY_PANS,
+  STRIPED_LANE_GAIN, STRIPED_PEER_GAIN, STRIPED_LIMITER_GAIN, PAYLOAD_BITS_PER_BEAT, SYMPHONY_PANS,
   STRIPED_LANES, noteGainRms, stripedVoiceGainScale, PAYLOAD_MAX_FRAME_BEATS,
   ORCHESTRA_BPM, BASS_BEAT_SEC, BASS_BPM, planPayloadMotif,
   PEER_ENSEMBLES, INSTRUMENT_BALANCE, SAMPLE_OFFSETS, SAMPLE_RMS,
@@ -155,10 +155,11 @@ test('Elektron chain-id bass encoding is deterministic, distinct, and below peer
   assert.equal(later.midi, NIBBLE_MIDI[0xe]);
 });
 
-test('chain-id contrabass mix is twice as loud and stays inside limiter headroom', ()=>{
-  assert.equal(BASS_GAIN, 2);
+test('chain-id contrabass mix is halved from PR #18 and stays inside limiter headroom', ()=>{
+  assert.equal(BASS_GAIN, 1);
   assert.equal(PEER_VOICE_GAIN, 1);
-  assert.equal(mixGainForInstrument('contrabass'), 2);
+  assert.equal(mixGainForInstrument('contrabass'), 1);
+  assert.equal(INSTRUMENT_BALANCE.contrabass, 1);
   assert.equal(mixGainForInstrument('viola'), INSTRUMENT_BALANCE.viola);
   assert.ok(mixGainForInstrument('clarinet')>=0.38 && mixGainForInstrument('clarinet')<=0.42);
 
@@ -169,23 +170,24 @@ test('chain-id contrabass mix is twice as loud and stays inside limiter headroom
     const velocity=previous/registerGain(note.midi);
     assert.equal(note.instrument, 'contrabass');
     assert.ok(Math.abs(previous-previousBassNoteGain(velocity, note.midi))<1e-12);
-    assert.ok(Math.abs(note.gain/previous-2)<1e-12);
+    assert.ok(Math.abs(note.gain/previous-1)<1e-12);
     assert.ok(note.gain<=MAX_SAFE_BASS_NOTE_GAIN, `bass note gain ${note.gain}`);
   }
 
   const previousMax=Math.max(...groove.notes.map(note=>note.gain/BASS_GAIN));
-  const boostedMax=Math.max(...groove.notes.map(note=>note.gain));
+  const mixedMax=Math.max(...groove.notes.map(note=>note.gain));
   assert.ok(Math.abs(previousMax-0.2214)<1e-9);
-  assert.ok(Math.abs(boostedMax-0.4428)<1e-9);
-  assert.equal(Number((boostedMax/previousMax).toFixed(6)), 2);
+  assert.ok(Math.abs(mixedMax-0.2214)<1e-9);
+  assert.equal(Number((mixedMax/previousMax).toFixed(6)), 1);
+  assert.ok(Math.abs(mixedMax/(0.4428)-0.5)<1e-9, 'bass should sit at 50% of the PR #18 2x level');
 
   const peer=planEvent({id:1,direction:'sent',type:'block',bytes:1e9}, assignPeerVoices([1])[0]);
   const peerMax=Math.max(...peer.notes.map(note=>note.gain));
   for(const note of peer.notes){
     assert.ok(Math.abs(note.gain-previousBassNoteGain(peer.velocity, note.midi)*mixGainForInstrument(note.instrument))<1e-12);
   }
-  assert.ok(boostedMax>peerMax, `bass ${boostedMax} should sit cleanly above peer ${peerMax}`);
-  assert.ok(boostedMax>=peerMax*1.2);
+  assert.ok(mixedMax>0.15, `bass ${mixedMax} should remain clearly audible`);
+  assert.ok(peerMax>0, `peer motif ${peerMax} should remain scheduled`);
 
   let maxChord=0;
   let loudestStep=null;
@@ -205,7 +207,7 @@ test('chain-id contrabass mix is twice as loud and stays inside limiter headroom
     assert.ok(limiterInput<LIMITER_THRESHOLD_LINEAR);
     assert.ok(chord*MIX_HEADROOM*DEFAULT_MASTER_VOLUME<1);
   }
-  assert.ok(Math.abs(maxChord-0.8856)<1e-9);
+  assert.ok(Math.abs(maxChord-0.4428)<1e-9);
   assert.ok(loudestStep);
 
   const payload=planPayloadMotif({
@@ -221,10 +223,11 @@ test('chain-id contrabass mix is twice as loud and stays inside limiter headroom
   assert.ok(payload.notes.every(note=>note.gain>0));
 
   const codebook=JSON.parse(readFileSync(join(SAMPLE_DIR,'acoustic-codebook.json'),'utf8'));
-  assert.equal(codebook.psychoacoustics.BASS_GAIN, 2);
+  assert.equal(codebook.psychoacoustics.BASS_GAIN, 1);
   assert.equal(codebook.psychoacoustics.PEER_VOICE_GAIN, 1);
   assert.equal(codebook.psychoacoustics.MIX_HEADROOM, MIX_HEADROOM);
-  assert.match(codebook.psychoacoustics.bassMix, /\+6 dB/);
+  assert.match(codebook.psychoacoustics.bassMix, /-6 dB/);
+  assert.match(codebook.psychoacoustics.bassMix, /2-5 dB/);
 });
 
 test('zero or missing deltas stay silent, including zero bass notes', ()=>{
@@ -614,7 +617,7 @@ test('payload queue overflow drops oldest whole frames and never truncates a val
   assert.equal(lone.beats[0].beatIndex, 0);
 });
 
-test('2-note motif gain plus doubled chain-id bass stays under the master limiter', ()=>{
+test('2-note motif gain plus halved chain-id bass stays under the master limiter', ()=>{
   assert.equal(MOTIF_NOTE_GAIN, 1);
   const voices=assignPeerVoices([1,2,3,4,5,6,7,8]);
   let maxMixed=0;
@@ -841,8 +844,10 @@ function stripedLaneVoiceForTest(instrument){
   return {...lane, peerId:lane.lane};
 }
 
-test('8-lane ensemble plus 2x Chain-ID bass stays balanced without clipping or drowning the bass', ()=>{
-  assert.equal(BASS_GAIN, 2);
+test('8-lane ensemble plus halved Chain-ID bass stays balanced without clipping or drowning the orchestra', ()=>{
+  assert.equal(BASS_GAIN, 1);
+  assert.equal(STRIPED_LIMITER_GAIN, 0.72);
+  assert.ok(Math.abs(STRIPED_LIMITER_GAIN/0.40-1.8)<1e-12);
   assert.ok(Math.abs(STRIPED_LANE_GAIN-1/Math.sqrt(8))<1e-12);
   assert.ok(STRIPED_PEER_GAIN<STRIPED_LANE_GAIN);
   assert.ok(Math.abs(stripedVoiceGainScale('viola')-MOTIF_NOTE_GAIN*STRIPED_PEER_GAIN*PEER_ENSEMBLES[0].laneGains.viola)<1e-12);
@@ -872,12 +877,18 @@ test('8-lane ensemble plus 2x Chain-ID bass stays balanced without clipping or d
     });
     assert.ok(mixed<1, `mixed peak ${mixed} at step ${step}`);
     assert.ok(mixed<0.95, `mixed peak ${mixed} should stay clear of hard clip`);
+    assert.ok(mixed<LIMITER_THRESHOLD_LINEAR+0.15, `mixed peak ${mixed} should keep limiter headroom`);
   }
-  assert.ok(maxBass>ensemblePeak, `bass ${maxBass} should remain louder than ensemble peak ${ensemblePeak}`);
-  assert.ok(noteGainRms(loudest.notes)>ensembleRms, 'Chain-ID bass RMS should stay clearly audible under the 8-lane ensemble');
-  assert.ok(ensemblePeak>0.2, 'ensemble should remain audible');
+  const bassRms=noteGainRms(loudest.notes);
+  assert.ok(ensemblePeak>maxBass, `ensemble peak ${ensemblePeak} should sit in front of bass ${maxBass}`);
+  assert.ok(ensemblePeak>0.45, 'lifted ensemble should remain clearly audible');
+  assert.ok(maxBass>0.3, `bass ${maxBass} should remain clearly audible for chain-id`);
+  assert.ok(bassRms>ensembleRms, 'Chain-ID bass RMS should stay clearly audible under the 8-lane ensemble');
+  assert.ok(bassRms<ensembleRms*2.2, `bass RMS ${bassRms} should sit alongside ensemble RMS ${ensembleRms}`);
   const codebook=JSON.parse(readFileSync(join(SAMPLE_DIR,'acoustic-codebook.json'),'utf8'));
   assert.equal(codebook.version, 7);
+  assert.equal(codebook.payload_stream.limiterGain, 0.72);
+  assert.match(codebook.psychoacoustics.stripedMix, /\+5\.1 dB/);
   assert.deepEqual(codebook, codebookDocument());
 });
 

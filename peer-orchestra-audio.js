@@ -14,7 +14,7 @@ export const VELOCITY_MAX=0.205;
 export const LOWPASS_HZ=6200;
 export const REVERB_WET=0.18;
 export const REVERB_DRY=0.82;
-export const BASS_GAIN=2;
+export const BASS_GAIN=1;
 export const PEER_VOICE_GAIN=1;
 export const MIX_HEADROOM=0.92;
 export const DEFAULT_MASTER_VOLUME=0.8;
@@ -55,7 +55,7 @@ export const MOTIF_NOTE_COUNT=2;
 export const MOTIF_SYMBOL_COUNT=64;
 export const MOTIF_NOTE_GAIN=1;
 export const STRIPED_LANE_GAIN=1/Math.sqrt(STRIPED_LANE_COUNT);
-export const STRIPED_LIMITER_GAIN=0.40;
+export const STRIPED_LIMITER_GAIN=0.72;
 export const STRIPED_PEER_GAIN=STRIPED_LANE_GAIN*STRIPED_LIMITER_GAIN;
 export const HARP_MAX_NOTE_DURATION_SEC=0.50;
 export const HARP_SAMPLE_DURATION_SEC=1.097143;
@@ -83,7 +83,7 @@ export const INSTRUMENT_BALANCE={
   clarinet:0.40,
   flute:1.30,
   piccolo:2.20,
-  contrabass:2
+  contrabass:1
 };
 export const SAMPLE_OFFSETS={
   viola:0.30,
@@ -1687,10 +1687,10 @@ export function codebookDocument(){
       LIMITER_THRESHOLD_DB,
       MOTIF_NOTE_GAIN,
       registerGain:'lows below MIDI 55 and highs above MIDI 76 receive a small Fletcher-Munson lift',
-      bassMix:'Chain-ID contrabass plays at twice the previous linear gain (+6 dB) relative to peer voices. Mix headroom keeps the master limiter clean on phone speakers.',
+      bassMix:'Chain-ID contrabass plays at half the PR #18 linear gain (-6 dB) so the phone-audible bass sits about 2-5 dB alongside the peer ensembles instead of dominating them. Mix headroom keeps the master limiter clean on phone speakers.',
       motifMix:'Each lane plays one note at a time from a 2-note motif, so the mix breathes and every instrument stays clearly heard.',
       instrumentBalance:'Per-instrument mix gains RMS-match the VSCO 2 CE samples: clarinet 0.40×, trumpet 0.75×, and lifted viola, violin, harp, flute, and piccolo so the clarinet staccato no longer dominates.',
-      stripedMix:'Each striped lane motif is scaled by 1/sqrt(8)≈0.354, then by limiter headroom, instrument balance, and the peer ensemble foreground/background weights. Ensemble RMS is normalized so every peer stays at a consistent volume against the 2× Chain-ID contrabass and clean under the -3 dB master limiter.',
+      stripedMix:'Each striped lane motif is scaled by 1/sqrt(8)≈0.354, then by 0.72 limiter headroom (+5.1 dB versus PR #18), instrument balance, and the peer ensemble foreground/background weights. Ensemble RMS is normalized so every peer stays at a consistent foreground volume against the Chain-ID contrabass and clean under the -3 dB master limiter.',
       stereoSeating:'Default symphony seating remains viola -0.65 through piccolo +0.65 with contrabass centered at 0. Each peer ensemble applies its own stereo pan spread on top of that guarded StereoPanner stage.',
       bowedStringOffset:'Viola starts 0.30 s into the sample and violin starts 0.24 s in, skipping the slow bow swell. Offsets are clamped below buffer.duration - 0.05 s.',
       separation:'Peer motif alphabets stay at MIDI 62-93, inside each instrument +/-12 semitone sample shift, and at least 5 semitones above the chain-id bass at MIDI 45-57 (about 110-220 Hz).'
