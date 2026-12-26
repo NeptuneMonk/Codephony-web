@@ -198,31 +198,39 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     }
   }
 
+  function connectWithStereoPan(source,note){
+    const dest=mixDestination(note);
+    if(typeof ctx.createStereoPanner==='function'){
+      const pan=ctx.createStereoPanner();
+      pan.pan.value=Number(note.pan)||0;
+      source.connect(pan);
+      pan.connect(dest);
+      return pan;
+    }
+    source.connect(dest);
+    return null;
+  }
+
   function playSynthNote(note,when){
     const osc=ctx.createOscillator();
     const gain=ctx.createGain();
-    const pan=ctx.createStereoPanner();
     const inst=INSTRUMENTS[note.instrument];
     osc.type=inst?.fallbackType||'sine';
     osc.frequency.value=note.hz;
-    pan.pan.value=note.pan;
     applyNoteEnvelope(gain,note,when,note.duration);
     osc.connect(gain);
-    gain.connect(pan);
-    pan.connect(mixDestination(note));
+    const pan=connectWithStereoPan(gain,note);
     osc.start(when);
     osc.stop(when+note.duration+0.03);
     playing.add(osc);
-    return {nodes:[osc,gain,pan],ended:osc};
+    return {nodes:pan?[osc,gain,pan]:[osc,gain],ended:osc};
   }
 
   function playSampleNote(note,when,buffer){
     const src=ctx.createBufferSource();
     const gain=ctx.createGain();
-    const pan=ctx.createStereoPanner();
     src.buffer=buffer;
     src.playbackRate.value=note.playbackRate;
-    pan.pan.value=note.pan;
     const rate=Math.max(0.25,note.playbackRate);
     const naturalDur=Math.max(0.08,buffer.duration/rate);
     const duration=note.legato?Math.max(note.duration,0.08):Math.min(note.duration+0.04,naturalDur);
@@ -233,12 +241,11 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     }
     applyNoteEnvelope(gain,note,when,duration);
     src.connect(gain);
-    gain.connect(pan);
-    pan.connect(mixDestination(note));
+    const pan=connectWithStereoPan(gain,note);
     src.start(when);
     src.stop(when+duration+0.03);
     playing.add(src);
-    return {nodes:[src,gain,pan],ended:src};
+    return {nodes:pan?[src,gain,pan]:[src,gain],ended:src};
   }
 
   function playNotes(notes,delay=0){

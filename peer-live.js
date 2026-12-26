@@ -8,7 +8,6 @@ import {
   createVoiceSlotMap,bassLoopGate,planChainBeaconStep,nextBeaconIndex,
   deriveSyncFramesUrl,validateSyncFrames,createPayloadQueue,enqueuePayloadFrame,
   dequeuePayloadNotes,payloadQueueSize,formatPayloadReadout,PAYLOAD_STEP_SEC,
-  voiceForPeer
 } from './peer-orchestra-audio.js';
 
 const endpoint=document.querySelector('#endpoint');
@@ -269,7 +268,7 @@ function schedulePayloadStream(){
     if(!drained.silent)audio.playNotes(drained.notes);
     renderPayload(drained.active);
     if(drained.active){
-      lastActivity.set(drained.active.peerId,`${drained.active.msgType} payload chord ${drained.active.chordIndex}/${drained.active.chordCount}`);
+      lastActivity.set(drained.active.peerId,`${drained.active.msgType} 8-lane beat ${drained.active.beatIndex}/${drained.active.beatCount}`);
       renderRoster(liveRows);
     }
   }else{
@@ -292,12 +291,9 @@ function syncPerformance(){
 function ingestSyncFrames(snapshot,voices){
   if(!snapshot)return;
   if(snapshot.magic)chainMagic=snapshot.magic;
-  const voiceList=voices||lastVoices;
   const fresh=snapshot.frames.filter(frame=>frame.seq>syncSeq);
   for(const frame of fresh){
-    const voice=voiceForPeer(frame.peer_id,voiceList);
-    if(!voice)continue;
-    enqueuePayloadFrame(payloadQueue,frame,voice);
+    enqueuePayloadFrame(payloadQueue,frame);
     lastActivity.set(frame.peer_id,`${frame.direction} ${frame.msg_type} payload (${frame.byte_len} B)`);
   }
   const newest=fresh.reduce((max,frame)=>Math.max(max,frame.seq),syncSeq);
