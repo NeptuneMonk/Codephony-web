@@ -13,7 +13,11 @@ import {
   decodeChainBeaconSteps, crc4Nibble, payloadAlphabetForVoice, encodePayloadHex,
   decodePayloadNotes, deriveSyncFramesUrl, validateSyncFrames, createPayloadQueue,
   enqueuePayloadFrame, dequeuePayloadNotes, formatPayloadReadout, planChainBassGroove,
-  planPayloadNibble, PAYLOAD_QUEUE_CAP, payloadQueueSize
+  planPayloadNibble, PAYLOAD_QUEUE_CAP, payloadQueueSize,
+  BASS_GAIN, PEER_VOICE_GAIN, MIX_HEADROOM, DEFAULT_MASTER_VOLUME,
+  LIMITER_THRESHOLD_LINEAR, MAX_SAFE_BASS_NOTE_GAIN, MAX_SAFE_BASS_CHORD_GAIN,
+  MAX_SAFE_LIMITER_INPUT, mixGainForInstrument, previousBassNoteGain,
+  bassChordGain, estimateLimiterInputPeak, registerGain
 } from '../peer-orchestra-audio.js';
 
 const ROOT=new URL('..', import.meta.url).pathname;
@@ -137,6 +141,75 @@ test('Elektron chain-id bass encoding is deterministic, distinct, and below peer
   assert.equal(later.midi, NIBBLE_MIDI[0xe]);
 });
 
+test('chain-id contrabass mix is twice as loud and stays inside limiter headroom', ()=>{
+  assert.equal(BASS_GAIN, 2);
+  assert.equal(PEER_VOICE_GAIN, 1);
+  assert.equal(mixGainForInstrument('contrabass'), 2);
+  assert.equal(mixGainForInstrument('viola'), 1);
+
+  const groove=planChainBassGroove(ELEKTRON_MAGIC);
+  assert.ok(groove.notes.length>=1);
+  for(const note of groove.notes){
+    const previous=note.gain/BASS_GAIN;
+    const velocity=previous/registerGain(note.midi);
+    assert.equal(note.instrument, 'contrabass');
+    assert.ok(Math.abs(previous-previousBassNoteGain(velocity, note.midi))<1e-12);
+    assert.ok(Math.abs(note.gain/previous-2)<1e-12);
+    assert.ok(note.gain<=MAX_SAFE_BASS_NOTE_GAIN, `bass note gain ${note.gain}`);
+  }
+
+  const previousMax=Math.max(...groove.notes.map(note=>note.gain/BASS_GAIN));
+  const boostedMax=Math.max(...groove.notes.map(note=>note.gain));
+  assert.ok(Math.abs(previousMax-0.2214)<1e-9);
+  assert.ok(Math.abs(boostedMax-0.4428)<1e-9);
+  assert.equal(Number((boostedMax/previousMax).toFixed(6)), 2);
+
+  const peer=planEvent({id:1,direction:'sent',type:'block',bytes:1e9}, assignPeerVoices([1])[0]);
+  const peerMax=Math.max(...peer.notes.map(note=>note.gain));
+  for(const note of peer.notes){
+    assert.ok(Math.abs(note.gain-previousBassNoteGain(peer.velocity, note.midi)*PEER_VOICE_GAIN)<1e-12);
+  }
+  assert.ok(boostedMax>peerMax, `bass ${boostedMax} should sit cleanly above peer ${peerMax}`);
+  assert.ok(boostedMax>=peerMax*1.8);
+
+  let maxChord=0;
+  let loudestStep=null;
+  for(let step=0;step<11;step++){
+    const plan=planChainBeaconStep(ELEKTRON_MAGIC, step);
+    const chord=bassChordGain(plan.notes);
+    if(chord>maxChord){
+      maxChord=chord;
+      loudestStep=plan;
+    }
+    assert.ok(chord<=MAX_SAFE_BASS_CHORD_GAIN, `bass chord ${chord} at step ${step}`);
+    const limiterInput=estimateLimiterInputPeak({
+      bassNotes:plan.notes,
+      masterVolume:DEFAULT_MASTER_VOLUME
+    });
+    assert.ok(limiterInput<=MAX_SAFE_LIMITER_INPUT, `limiter input ${limiterInput} at step ${step}`);
+    assert.ok(limiterInput<LIMITER_THRESHOLD_LINEAR);
+    assert.ok(chord*MIX_HEADROOM*DEFAULT_MASTER_VOLUME<1);
+  }
+  assert.ok(Math.abs(maxChord-0.8856)<1e-9);
+  assert.ok(loudestStep);
+
+  const payload=planPayloadNibble({
+    peer_id:1,msg_type:'headers',payload_hex:'ff',byte_len:1,direction:'recv',seq:1,ts:1
+  }, assignPeerVoices([1])[0], 0);
+  const mixed=estimateLimiterInputPeak({
+    bassNotes:loudestStep.notes,
+    peerNotes:payload.notes,
+    masterVolume:DEFAULT_MASTER_VOLUME
+  });
+  assert.ok(mixed<1, `mixed peak ${mixed} must stay below hard clip`);
+
+  const codebook=JSON.parse(readFileSync(join(SAMPLE_DIR,'acoustic-codebook.json'),'utf8'));
+  assert.equal(codebook.psychoacoustics.BASS_GAIN, 2);
+  assert.equal(codebook.psychoacoustics.PEER_VOICE_GAIN, 1);
+  assert.equal(codebook.psychoacoustics.MIX_HEADROOM, MIX_HEADROOM);
+  assert.match(codebook.psychoacoustics.bassMix, /\+6 dB/);
+});
+
 test('zero or missing deltas stay silent, including zero bass notes', ()=>{
   const idle=planOrchestraBurst([], {peerIds:[1,2], beaconStep:3});
   assert.equal(idle.silent, true);
@@ -256,6 +329,10 @@ test('public pages expose a listening key, peer badges, and chain beacon readout
   assert.match(audio, /createBiquadFilter/);
   assert.match(audio, /createConvolver/);
   assert.match(audio, /createStereoPanner/);
+  assert.match(audio, /bassBus/);
+  assert.match(audio, /peerBus/);
+  assert.match(audio, /mixHeadroom/);
+  assert.match(audio, /MIX_HEADROOM/);
   assert.match(audio, /credentials:'omit'/);
   assert.match(audio, /statechange/);
   const live=readFileSync(join(ROOT,'peer-live.js'),'utf8');
