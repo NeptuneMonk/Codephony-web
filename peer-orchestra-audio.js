@@ -57,11 +57,50 @@ export const MOTIF_NOTE_GAIN=1;
 export const STRIPED_LANE_GAIN=1/Math.sqrt(STRIPED_LANE_COUNT);
 export const STRIPED_LIMITER_GAIN=0.40;
 export const STRIPED_PEER_GAIN=STRIPED_LANE_GAIN*STRIPED_LIMITER_GAIN;
-export const PICCOLO_RELATIVE_GAIN=0.74;
 export const HARP_MAX_NOTE_DURATION_SEC=0.50;
 export const HARP_SAMPLE_DURATION_SEC=1.097143;
 export const HARP_SAMPLE_LIMIT_SEC=0.5486;
+export const CLARINET_MAX_NOTE_DURATION_SEC=0.36;
+export const CLARINET_SAMPLE_DURATION_SEC=0.42;
+export const SAMPLE_OFFSET_GUARD_SEC=0.05;
 export const SYNC_FRAME_HEX_MAX=4096;
+export const SAMPLE_RMS={
+  viola:0.1289,
+  violin:0.0928,
+  harp:0.1619,
+  trumpet:0.1416,
+  oboe:0.1045,
+  clarinet:0.1405,
+  flute:0.1298,
+  piccolo:0.0617
+};
+export const INSTRUMENT_BALANCE={
+  viola:1.30,
+  violin:1.56,
+  harp:1.22,
+  trumpet:0.75,
+  oboe:1.28,
+  clarinet:0.40,
+  flute:1.30,
+  piccolo:2.20,
+  contrabass:2
+};
+export const SAMPLE_OFFSETS={
+  viola:0.30,
+  violin:0.24,
+  harp:0,
+  trumpet:0,
+  oboe:0,
+  clarinet:0,
+  flute:0,
+  piccolo:0,
+  contrabass:0
+};
+export const ENSEMBLE_FOREGROUND_GAIN=1.35;
+export const ENSEMBLE_BACKGROUND_GAIN=0.35;
+export const TUTTI_FOREGROUND_GAIN=1.15;
+export const TUTTI_BACKGROUND_GAIN=0.50;
+export const ENSEMBLE_TARGET_LANE_RMS=1;
 export const PEER_MOTIF_ALPHABETS={
   viola:[62,64,65,67,69,71,72,74],
   violin:[62,64,65,67,69,71,72,74],
@@ -74,26 +113,16 @@ export const PEER_MOTIF_ALPHABETS={
 };
 export const PEER_CHORD_ALPHABETS=PEER_MOTIF_ALPHABETS;
 export const INSTRUMENT_ENVELOPES={
-  viola:{attack:0.045,release:0.120,duration:0.300,loop:true,family:'strings',legato:true},
-  violin:{attack:0.040,release:0.110,duration:0.260,loop:true,family:'strings',legato:true},
-  harp:{attack:0.006,release:0.140,duration:0.240,loop:false,family:'plucked',legato:false},
-  trumpet:{attack:0.014,release:0.055,duration:0.150,loop:true,family:'brass',legato:true},
-  oboe:{attack:0.022,release:0.070,duration:0.180,loop:true,family:'winds',legato:true},
-  clarinet:{attack:0.025,release:0.080,duration:0.200,loop:true,family:'winds',legato:true},
-  flute:{attack:0.020,release:0.060,duration:0.160,loop:true,family:'winds',legato:true},
-  piccolo:{attack:0.012,release:0.040,duration:0.110,loop:true,family:'winds',legato:true},
+  viola:{attack:0.038,release:0.150,duration:0.480,loop:true,family:'strings',legato:true},
+  violin:{attack:0.034,release:0.145,duration:0.460,loop:true,family:'strings',legato:true},
+  harp:{attack:0.006,release:0.150,duration:0.460,loop:false,family:'plucked',legato:false},
+  trumpet:{attack:0.016,release:0.120,duration:0.360,loop:true,family:'brass',legato:true},
+  oboe:{attack:0.024,release:0.140,duration:0.400,loop:true,family:'winds',legato:true},
+  clarinet:{attack:0.022,release:0.110,duration:0.340,loop:true,family:'winds',legato:true},
+  flute:{attack:0.022,release:0.135,duration:0.380,loop:true,family:'winds',legato:true},
+  piccolo:{attack:0.014,release:0.100,duration:0.240,loop:true,family:'winds',legato:true},
   contrabass:{attack:0.012,release:0.040,duration:null,loop:false,family:'bass',legato:false}
 };
-export const STRIPED_LANE_ROLES=[
-  {lane:0,instrument:'viola',role:'bowed string swell',onsetSec:0.000,noteA:{delaySec:0.000,durationSec:0.280},noteB:{delaySec:0.280,durationSec:0.300}},
-  {lane:1,instrument:'violin',role:'lyrical upper string',onsetSec:0.075,noteA:{delaySec:0.075,durationSec:0.250},noteB:{delaySec:0.325,durationSec:0.260}},
-  {lane:2,instrument:'harp',role:'rippling plucked arpeggio',onsetSec:0.150,noteA:{delaySec:0.150,durationSec:0.220},noteB:{delaySec:0.270,durationSec:0.240}},
-  {lane:3,instrument:'clarinet',role:'warm woodwind call',onsetSec:0.180,noteA:{delaySec:0.180,durationSec:0.180},noteB:{delaySec:0.360,durationSec:0.200}},
-  {lane:4,instrument:'oboe',role:'expressive mid-woodwind answer',onsetSec:0.260,noteA:{delaySec:0.260,durationSec:0.160},noteB:{delaySec:0.420,durationSec:0.180}},
-  {lane:5,instrument:'flute',role:'airy upper woodwind',onsetSec:0.340,noteA:{delaySec:0.340,durationSec:0.140},noteB:{delaySec:0.480,durationSec:0.160}},
-  {lane:6,instrument:'trumpet',role:'crisp backbeat brass',onsetSec:0.300,noteA:{delaySec:0.300,durationSec:0.130},noteB:{delaySec:0.430,durationSec:0.150}},
-  {lane:7,instrument:'piccolo',role:'light sparkling motif',onsetSec:0.420,noteA:{delaySec:0.420,durationSec:0.090},noteB:{delaySec:0.510,durationSec:0.110}}
-];
 
 export const CHAINS={
   elektron:{id:'elektron-mainnet',name:'Elektron Mainnet',magic:'e1ec7a6e'},
@@ -137,13 +166,208 @@ export const PEER_VOICES=[
 ];
 
 const PEER_VOICE_BY_INSTRUMENT=Object.fromEntries(PEER_VOICES.map(voice=>[voice.instrument,voice]));
+const LANE_INSTRUMENTS=['viola','violin','harp','clarinet','oboe','flute','trumpet','piccolo'];
 
-export const STRIPED_LANES=STRIPED_LANE_ROLES.map(role=>{
-  const voice=PEER_VOICE_BY_INSTRUMENT[role.instrument];
+function motifLane(lane,instrument,role,onsetSec,noteADuration,noteBDelay,noteBDuration,pan){
   return {
-    lane:role.lane,
+    lane,
+    instrument,
+    role,
+    onsetSec,
+    pan,
+    noteA:{delaySec:onsetSec,durationSec:noteADuration},
+    noteB:{delaySec:noteBDelay,durationSec:noteBDuration}
+  };
+}
+
+function ensembleLaneRms(lanes,leads,foregroundGain,backgroundGain){
+  const weights=lanes.map(lane=>{
+    const roleGain=leads.includes(lane.instrument)?foregroundGain:backgroundGain;
+    return (INSTRUMENT_BALANCE[lane.instrument]??1)*roleGain;
+  });
+  return Math.sqrt(weights.reduce((sum,weight)=>sum+weight*weight,0)/weights.length);
+}
+
+function buildPeerEnsemble(def){
+  const rms=ensembleLaneRms(def.lanes,def.leads,def.foregroundGain,def.backgroundGain);
+  const normalize=rms>0?ENSEMBLE_TARGET_LANE_RMS/rms:1;
+  const laneGains={};
+  const laneRoles={};
+  for(const lane of def.lanes){
+    const roleGain=def.leads.includes(lane.instrument)?def.foregroundGain:def.backgroundGain;
+    laneGains[lane.instrument]=roleGain*normalize;
+    laneRoles[lane.instrument]=lane;
+  }
+  return {
+    slot:def.slot,
+    name:def.name,
+    groove:def.groove,
+    leads:def.leads.slice(),
+    foregroundGain:def.foregroundGain,
+    backgroundGain:def.backgroundGain,
+    normalize,
+    laneGains,
+    lanes:def.lanes,
+    laneRoles
+  };
+}
+
+export const PEER_ENSEMBLES=[
+  buildPeerEnsemble({
+    slot:0,
+    name:'Strings & Harp',
+    groove:'flowing legato onset groove',
+    leads:['viola','violin','harp'],
+    foregroundGain:ENSEMBLE_FOREGROUND_GAIN,
+    backgroundGain:ENSEMBLE_BACKGROUND_GAIN,
+    lanes:[
+      motifLane(0,'viola','bowed string lead',0.000,0.480,0.250,0.500,-0.78),
+      motifLane(1,'violin','lyrical upper string lead',0.070,0.460,0.310,0.480,-0.54),
+      motifLane(2,'harp','rippling harp lead',0.140,0.440,0.280,0.460,-0.30),
+      motifLane(3,'clarinet','soft woodwind support',0.220,0.320,0.400,0.340,0.12),
+      motifLane(4,'oboe','soft mid-woodwind support',0.300,0.360,0.460,0.380,-0.08),
+      motifLane(5,'flute','soft upper woodwind support',0.370,0.340,0.500,0.360,0.28),
+      motifLane(6,'trumpet','soft brass support',0.440,0.340,0.540,0.360,0.50),
+      motifLane(7,'piccolo','soft sparkle support',0.510,0.220,0.580,0.240,0.72)
+    ]
+  }),
+  buildPeerEnsemble({
+    slot:1,
+    name:'Woodwind Choir',
+    groove:'lyrical interlocking woodwind groove',
+    leads:['flute','oboe','clarinet'],
+    foregroundGain:ENSEMBLE_FOREGROUND_GAIN,
+    backgroundGain:ENSEMBLE_BACKGROUND_GAIN,
+    lanes:[
+      motifLane(0,'viola','soft string support',0.180,0.460,0.400,0.480,-0.62),
+      motifLane(1,'violin','soft upper string support',0.250,0.440,0.450,0.460,-0.42),
+      motifLane(2,'harp','soft harp support',0.320,0.420,0.430,0.440,-0.22),
+      motifLane(3,'clarinet','woodwind choir lead',0.110,0.330,0.280,0.340,0.08),
+      motifLane(4,'oboe','woodwind choir lead',0.055,0.400,0.250,0.420,-0.12),
+      motifLane(5,'flute','woodwind choir lead',0.000,0.380,0.200,0.400,0.22),
+      motifLane(6,'trumpet','soft brass support',0.390,0.340,0.520,0.360,0.42),
+      motifLane(7,'piccolo','soft sparkle support',0.460,0.220,0.560,0.240,0.62)
+    ]
+  }),
+  buildPeerEnsemble({
+    slot:2,
+    name:'Brass & Strings',
+    groove:'crisp syncopated backbeat groove',
+    leads:['trumpet','viola','violin'],
+    foregroundGain:ENSEMBLE_FOREGROUND_GAIN,
+    backgroundGain:ENSEMBLE_BACKGROUND_GAIN,
+    lanes:[
+      motifLane(0,'viola','bowed string lead',0.000,0.470,0.240,0.490,-0.74),
+      motifLane(1,'violin','upper string lead',0.080,0.450,0.300,0.470,-0.50),
+      motifLane(2,'harp','soft harp support',0.150,0.420,0.270,0.440,-0.26),
+      motifLane(3,'clarinet','soft woodwind support',0.220,0.320,0.390,0.340,0.10),
+      motifLane(4,'oboe','soft mid-woodwind support',0.370,0.360,0.490,0.380,-0.06),
+      motifLane(5,'flute','soft upper woodwind support',0.440,0.340,0.540,0.360,0.26),
+      motifLane(6,'trumpet','syncopated brass lead',0.300,0.350,0.430,0.360,0.58),
+      motifLane(7,'piccolo','soft sparkle support',0.510,0.210,0.575,0.230,0.74)
+    ]
+  }),
+  buildPeerEnsemble({
+    slot:3,
+    name:'Harp & High Winds',
+    groove:'sparkling cascading arpeggio groove',
+    leads:['harp','flute','piccolo'],
+    foregroundGain:ENSEMBLE_FOREGROUND_GAIN,
+    backgroundGain:ENSEMBLE_BACKGROUND_GAIN,
+    lanes:[
+      motifLane(0,'viola','soft low string support',0.230,0.450,0.430,0.470,-0.60),
+      motifLane(1,'violin','soft string support',0.160,0.430,0.360,0.450,-0.40),
+      motifLane(2,'harp','cascading harp lead',0.000,0.450,0.180,0.470,-0.18),
+      motifLane(3,'clarinet','soft reed support',0.380,0.320,0.500,0.340,0.14),
+      motifLane(4,'oboe','soft mid-woodwind support',0.310,0.360,0.460,0.380,-0.04),
+      motifLane(5,'flute','high wind lead',0.050,0.380,0.220,0.400,0.32),
+      motifLane(6,'trumpet','soft brass support',0.450,0.330,0.545,0.350,0.48),
+      motifLane(7,'piccolo','sparkling piccolo lead',0.100,0.240,0.260,0.260,0.70)
+    ]
+  }),
+  buildPeerEnsemble({
+    slot:4,
+    name:'Violin & Harp Concerto',
+    groove:'singing lyrical groove',
+    leads:['violin','harp','flute'],
+    foregroundGain:ENSEMBLE_FOREGROUND_GAIN,
+    backgroundGain:ENSEMBLE_BACKGROUND_GAIN,
+    lanes:[
+      motifLane(0,'viola','warm string bed',0.260,0.470,0.460,0.490,-0.70),
+      motifLane(1,'violin','concerto violin lead',0.000,0.500,0.260,0.520,-0.48),
+      motifLane(2,'harp','concerto harp lead',0.090,0.450,0.250,0.470,-0.24),
+      motifLane(3,'clarinet','soft woodwind support',0.400,0.320,0.520,0.340,0.10),
+      motifLane(4,'oboe','soft mid-woodwind support',0.330,0.370,0.480,0.390,-0.08),
+      motifLane(5,'flute','concerto flute lead',0.180,0.400,0.360,0.420,0.30),
+      motifLane(6,'trumpet','soft brass support',0.460,0.340,0.550,0.360,0.46),
+      motifLane(7,'piccolo','soft sparkle support',0.520,0.220,0.580,0.240,0.68)
+    ]
+  }),
+  buildPeerEnsemble({
+    slot:5,
+    name:'Pastoral Oboe & Viola',
+    groove:'gentle swaying groove',
+    leads:['oboe','viola','clarinet'],
+    foregroundGain:ENSEMBLE_FOREGROUND_GAIN,
+    backgroundGain:ENSEMBLE_BACKGROUND_GAIN,
+    lanes:[
+      motifLane(0,'viola','pastoral viola lead',0.085,0.490,0.300,0.510,-0.72),
+      motifLane(1,'violin','soft string support',0.250,0.450,0.450,0.470,-0.46),
+      motifLane(2,'harp','soft harp support',0.330,0.430,0.450,0.450,-0.22),
+      motifLane(3,'clarinet','pastoral clarinet lead',0.170,0.340,0.340,0.350,0.12),
+      motifLane(4,'oboe','pastoral oboe lead',0.000,0.420,0.220,0.440,-0.10),
+      motifLane(5,'flute','soft high wind support',0.400,0.350,0.520,0.370,0.24),
+      motifLane(6,'trumpet','soft brass support',0.465,0.330,0.555,0.350,0.44),
+      motifLane(7,'piccolo','soft sparkle support',0.530,0.210,0.585,0.230,0.66)
+    ]
+  }),
+  buildPeerEnsemble({
+    slot:6,
+    name:'Flute & Piccolo Scherzo',
+    groove:'bright lively rhythmic groove',
+    leads:['flute','piccolo','violin'],
+    foregroundGain:ENSEMBLE_FOREGROUND_GAIN,
+    backgroundGain:ENSEMBLE_BACKGROUND_GAIN,
+    lanes:[
+      motifLane(0,'viola','soft string support',0.240,0.440,0.430,0.460,-0.64),
+      motifLane(1,'violin','scherzo violin lead',0.100,0.450,0.280,0.470,-0.44),
+      motifLane(2,'harp','soft harp support',0.170,0.420,0.300,0.440,-0.20),
+      motifLane(3,'clarinet','soft woodwind support',0.390,0.320,0.510,0.340,0.08),
+      motifLane(4,'oboe','soft mid-woodwind support',0.320,0.360,0.470,0.380,-0.08),
+      motifLane(5,'flute','scherzo flute lead',0.000,0.380,0.190,0.400,0.28),
+      motifLane(6,'trumpet','soft brass support',0.460,0.330,0.550,0.350,0.50),
+      motifLane(7,'piccolo','scherzo piccolo lead',0.045,0.250,0.210,0.270,0.76)
+    ]
+  }),
+  buildPeerEnsemble({
+    slot:7,
+    name:'Symphonic Tutti',
+    groove:'grand staggered orchestral groove',
+    leads:['trumpet','violin','viola','harp','flute'],
+    foregroundGain:TUTTI_FOREGROUND_GAIN,
+    backgroundGain:TUTTI_BACKGROUND_GAIN,
+    lanes:[
+      motifLane(0,'viola','tutti viola',0.000,0.480,0.250,0.500,-0.68),
+      motifLane(1,'violin','tutti violin',0.060,0.460,0.280,0.480,-0.46),
+      motifLane(2,'harp','tutti harp',0.120,0.440,0.260,0.460,-0.24),
+      motifLane(3,'clarinet','warm tutti woodwind',0.320,0.330,0.470,0.340,0.10),
+      motifLane(4,'oboe','warm tutti woodwind',0.250,0.390,0.430,0.410,-0.10),
+      motifLane(5,'flute','tutti flute',0.390,0.370,0.520,0.390,0.26),
+      motifLane(6,'trumpet','tutti trumpet',0.180,0.360,0.360,0.380,0.48),
+      motifLane(7,'piccolo','tutti sparkle',0.470,0.230,0.560,0.250,0.66)
+    ]
+  })
+];
+
+export const STRIPED_LANE_ROLES=PEER_ENSEMBLES[0].lanes;
+
+export const STRIPED_LANES=LANE_INSTRUMENTS.map((instrument,lane)=>{
+  const voice=PEER_VOICE_BY_INSTRUMENT[instrument];
+  const role=STRIPED_LANE_ROLES.find(item=>item.instrument===instrument);
+  return {
+    lane,
     slot:voice.slot,
-    instrument:role.instrument,
+    instrument,
     family:voice.family,
     register:voice.register,
     tonicMidi:voice.tonicMidi,
@@ -155,6 +379,26 @@ export const STRIPED_LANES=STRIPED_LANE_ROLES.map(role=>{
     noteB:role.noteB
   };
 });
+
+export function ensembleSlotForPeer(peerId,slotMap=null){
+  const id=Number(peerId);
+  if(slotMap instanceof Map && slotMap.has(id)){
+    const slot=Number(slotMap.get(id));
+    if(Number.isInteger(slot)&&slot>=0&&slot<MAX_PEER_VOICES)return slot;
+  }
+  if(Number.isSafeInteger(id)&&id>=0)return id%STRIPED_LANE_COUNT;
+  return 0;
+}
+
+export function ensembleForPeer(peerId,slotMap=null){
+  return PEER_ENSEMBLES[ensembleSlotForPeer(peerId,slotMap)]||PEER_ENSEMBLES[0];
+}
+
+export function ensembleForSlot(slot){
+  const index=Number(slot);
+  if(!Number.isInteger(index)||index<0||index>=PEER_ENSEMBLES.length)return PEER_ENSEMBLES[0];
+  return PEER_ENSEMBLES[index];
+}
 
 export const BASS_BEACON={
   instrument:'contrabass',
@@ -518,7 +762,23 @@ export function playbackRateFor(targetMidi,instrumentId){
 }
 
 export function mixGainForInstrument(instrument){
-  return instrument===BASS_BEACON.instrument?BASS_GAIN:PEER_VOICE_GAIN;
+  if(instrument===BASS_BEACON.instrument)return BASS_GAIN;
+  return INSTRUMENT_BALANCE[instrument]??PEER_VOICE_GAIN;
+}
+
+export function sampleOffsetForInstrument(instrument){
+  return SAMPLE_OFFSETS[instrument]??0;
+}
+
+export function clampSampleOffset(offset,bufferDuration){
+  const duration=Math.max(0,Number(bufferDuration)||0);
+  const maxOffset=Math.max(0,duration-SAMPLE_OFFSET_GUARD_SEC);
+  const value=Math.max(0,Number(offset)||0);
+  return Math.min(value,maxOffset);
+}
+
+export function balancedLaneRms(instrument){
+  return (INSTRUMENT_BALANCE[instrument]??1)*(SAMPLE_RMS[instrument]??0);
 }
 
 export function previousBassNoteGain(velocity,midi){
@@ -535,9 +795,10 @@ export function noteGainRms(notes){
   return Math.sqrt(list.reduce((sum,note)=>sum+(Number(note?.gain)||0)**2,0));
 }
 
-export function stripedVoiceGainScale(instrument=null){
-  const piccolo=instrument==='piccolo'?PICCOLO_RELATIVE_GAIN:1;
-  return MOTIF_NOTE_GAIN*STRIPED_PEER_GAIN*piccolo;
+export function stripedVoiceGainScale(instrument=null,ensemble=null){
+  const resolved=ensemble||PEER_ENSEMBLES[0];
+  const laneGain=instrument?(resolved.laneGains[instrument]??1):1;
+  return MOTIF_NOTE_GAIN*STRIPED_PEER_GAIN*laneGain;
 }
 
 export function estimateLimiterInputPeak({
@@ -555,8 +816,16 @@ export function envelopeForInstrument(instrument){
   return INSTRUMENT_ENVELOPES[instrument]||INSTRUMENT_ENVELOPES.violin;
 }
 
-export function laneRoleForInstrument(instrument){
-  return STRIPED_LANE_ROLES.find(role=>role.instrument===instrument)||STRIPED_LANE_ROLES[0];
+export function laneRoleForInstrument(instrument,ensemble=null){
+  const resolved=ensemble||PEER_ENSEMBLES[0];
+  return resolved.laneRoles[instrument]||STRIPED_LANE_ROLES.find(role=>role.instrument===instrument)||STRIPED_LANE_ROLES[0];
+}
+
+function clampMotifDuration(instrument,duration){
+  let next=Number(duration)||0;
+  if(instrument==='harp')next=Math.min(next,HARP_MAX_NOTE_DURATION_SEC);
+  if(instrument==='clarinet')next=Math.min(next,CLARINET_MAX_NOTE_DURATION_SEC);
+  return next;
 }
 
 function decorateNote(note,instrument,pan,velocity,gainScale=1){
@@ -578,6 +847,7 @@ function decorateNote(note,instrument,pan,velocity,gainScale=1){
     decorated.release=note.release??envelope.release;
     decorated.loop=note.loop??envelope.loop;
     decorated.legato=note.legato??envelope.legato??true;
+    decorated.sampleOffset=note.sampleOffset??sampleOffsetForInstrument(instrument);
   }
   return decorated;
 }
@@ -963,14 +1233,15 @@ export function decodeStripedBeatsToPayload(beats,expectedNibbles){
   return bitsToPayloadHex(bits,expectedNibbles);
 }
 
-function motifNotesForVoice(voice,midis,velocity,frameStart,extra={}){
+function motifNotesForVoice(voice,midis,velocity,frameStart,extra={},ensemble=null){
+  const resolved=ensemble||ensembleForPeer(extra.peerId??voice.peerId);
   const envelope=envelopeForInstrument(voice.instrument);
-  const role=laneRoleForInstrument(voice.instrument);
+  const role=laneRoleForInstrument(voice.instrument,resolved);
   const phrases=[role.noteA,role.noteB];
+  const pan=role.pan??voice.pan;
   return midis.map((midi,noteIndex)=>{
     const phrase=phrases[noteIndex];
-    let duration=phrase.durationSec;
-    if(voice.instrument==='harp')duration=Math.min(duration,HARP_MAX_NOTE_DURATION_SEC);
+    const duration=clampMotifDuration(voice.instrument,phrase.durationSec);
     const note=decorateNote({
       midi,
       delay:phrase.delaySec,
@@ -978,20 +1249,22 @@ function motifNotesForVoice(voice,midis,velocity,frameStart,extra={}){
       attack:envelope.attack,
       release:envelope.release,
       loop:envelope.loop,
-      legato:envelope.legato
-    },voice.instrument,voice.pan,velocity,stripedVoiceGainScale(voice.instrument));
-    return {...note,accent:frameStart,noteIndex,voiceIndex:noteIndex,symbol:extra.symbol??null,...extra};
+      legato:envelope.legato,
+      sampleOffset:sampleOffsetForInstrument(voice.instrument)
+    },voice.instrument,pan,velocity,stripedVoiceGainScale(voice.instrument,resolved));
+    return {...note,accent:frameStart,noteIndex,voiceIndex:noteIndex,symbol:extra.symbol??null,ensemble:resolved.name,ensembleSlot:resolved.slot,...extra};
   });
 }
 
-export function planStripedLaneMotif(frame,entry,beatIndex){
+export function planStripedLaneMotif(frame,entry,beatIndex,ensemble=null){
   if(!frame||!entry)return {silent:true,notes:[]};
   const voice=stripedLaneVoice(entry.lane);
+  const resolved=ensemble||ensembleForPeer(frame.peer_id);
   const frameStart=Boolean(entry.frameStart||beatIndex===0) && PAYLOAD_MSG_TYPES.includes(frame.msg_type);
   const velocity=frameStart?0.17:0.11;
   const midis=Array.isArray(entry.midiNotes)?entry.midiNotes:[];
   if(midis.length!==MOTIF_NOTE_COUNT)return {silent:true,notes:[]};
-  const notes=motifNotesForVoice(voice,midis,velocity,frameStart,{lane:entry.lane,beatIndex,symbol:entry.symbol});
+  const notes=motifNotesForVoice(voice,midis,velocity,frameStart,{lane:entry.lane,beatIndex,symbol:entry.symbol,peerId:frame.peer_id},resolved);
   return {
     silent:false,
     lane:entry.lane,
@@ -1000,6 +1273,8 @@ export function planStripedLaneMotif(frame,entry,beatIndex){
     symbol:entry.symbol,
     midiNotes:midis.slice(),
     frameStart,
+    ensemble:resolved.name,
+    ensembleSlot:resolved.slot,
     notes
   };
 }
@@ -1008,10 +1283,11 @@ export function planStripedLaneChord(frame,entry,beatIndex){
   return planStripedLaneMotif(frame,entry,beatIndex);
 }
 
-export function planStripedBeat(frame,beat,beatIndex=0){
+export function planStripedBeat(frame,beat,beatIndex=0,slotMap=null){
   if(!frame)return {silent:true,notes:[],plans:[],activeLanes:[]};
   const entries=Array.isArray(beat)?beat:(Array.isArray(beat?.lanes)?beat.lanes:[]);
-  const plans=entries.map(entry=>planStripedLaneMotif(frame,entry,beatIndex)).filter(plan=>!plan.silent);
+  const ensemble=ensembleForPeer(frame.peer_id,slotMap);
+  const plans=entries.map(entry=>planStripedLaneMotif(frame,entry,beatIndex,ensemble)).filter(plan=>!plan.silent);
   const notes=plans.flatMap(plan=>plan.notes);
   return {
     silent:notes.length===0,
@@ -1021,6 +1297,8 @@ export function planStripedBeat(frame,beat,beatIndex=0){
     byteLen:frame.byte_len??frame.payload_hex.length/2,
     activeLanes:plans.map(plan=>plan.lane),
     accent:beatIndex===0 && PAYLOAD_MSG_TYPES.includes(frame.msg_type),
+    ensemble:ensemble.name,
+    ensembleSlot:ensemble.slot,
     notes,
     plans
   };
@@ -1033,7 +1311,8 @@ export function planPayloadMotif(frame,voice,motifIndex){
   if(!motif)return {silent:true,notes:[]};
   const frameStart=motifIndex===0 && PAYLOAD_MSG_TYPES.includes(frame.msg_type);
   const velocity=frameStart?0.17:0.11;
-  const notes=motifNotesForVoice(voice,motif.midis,velocity,frameStart,{motifIndex,symbol:motif.value});
+  const ensemble=ensembleForPeer(frame.peer_id);
+  const notes=motifNotesForVoice(voice,motif.midis,velocity,frameStart,{motifIndex,symbol:motif.value,peerId:frame.peer_id},ensemble);
   return {
     silent:false,
     peerId:frame.peer_id,
@@ -1050,6 +1329,8 @@ export function planPayloadMotif(frame,voice,motifIndex){
     midis:motif.midis,
     names:motif.names,
     accent:frameStart,
+    ensemble:ensemble.name,
+    ensembleSlot:ensemble.slot,
     notes
   };
 }
@@ -1159,13 +1440,13 @@ function trimStripedBeatQueue(items){
   return next;
 }
 
-export function dequeuePayloadNotes(queue){
+export function dequeuePayloadNotes(queue,slotMap=null){
   if(!queue||!Array.isArray(queue.beats)||!queue.beats.length){
     if(queue)queue.active=null;
     return {silent:true,notes:[],active:null,plans:[]};
   }
   const item=queue.beats.shift();
-  const plan=planStripedBeat(item.frame,item.lanes,item.beatIndex);
+  const plan=planStripedBeat(item.frame,item.lanes,item.beatIndex,slotMap);
   if(plan.silent){
     queue.active=null;
     return {silent:true,notes:[],active:null,plans:[]};
@@ -1181,7 +1462,9 @@ export function dequeuePayloadNotes(queue){
     activeLanes:plan.activeLanes,
     lanes:STRIPED_LANE_COUNT,
     bitsPerBeat:PAYLOAD_BITS_PER_BEAT,
-    bitsPerSec:STRIPED_THROUGHPUT_BPS
+    bitsPerSec:STRIPED_THROUGHPUT_BPS,
+    ensemble:plan.ensemble,
+    ensembleSlot:plan.ensembleSlot
   };
   return {silent:false,notes:plan.notes,active:queue.active,plans:plan.plans,beat:item};
 }
@@ -1198,7 +1481,8 @@ export function formatPayloadReadout(active){
   const preview=hex.length>8?`${hex.slice(0,8)}…`:hex;
   const beatIndex=active.beatIndex??0;
   const beatCount=active.beatCount??0;
-  return `8-Lane Orchestra · Peer #${active.peerId} · ${active.msgType} · ${active.byteLen} B · ${preview} · beat ${beatIndex}/${beatCount} · ${STRIPED_THROUGHPUT_BPS} bps`;
+  const ensemble=active.ensemble?` · ${active.ensemble}`:'';
+  return `Peer #${active.peerId}${ensemble} · ${active.msgType} · ${active.byteLen} B · ${preview} · beat ${beatIndex}/${beatCount} · ${STRIPED_THROUGHPUT_BPS} bps`;
 }
 
 export function codebookDocument(){
@@ -1239,7 +1523,7 @@ export function codebookDocument(){
     };
   }
   return {
-    version:6,
+    version:7,
     license:'CC0-1.0',
     sampleLibrary:'Versilian Studios VSCO 2 Community Edition',
     upstream:'https://github.com/sgossner/VSCO-2-CE',
@@ -1328,12 +1612,28 @@ export function codebookDocument(){
       stepSec:PAYLOAD_STEP_SEC,
       bitsPerSec:STRIPED_THROUGHPUT_BPS,
       harpMaxNoteDurationSec:HARP_MAX_NOTE_DURATION_SEC,
+      clarinetMaxNoteDurationSec:CLARINET_MAX_NOTE_DURATION_SEC,
+      clarinetSampleDurationSec:CLARINET_SAMPLE_DURATION_SEC,
       voiceGain:MOTIF_NOTE_GAIN,
       laneGain:STRIPED_LANE_GAIN,
       limiterGain:STRIPED_LIMITER_GAIN,
       stripedPeerGain:STRIPED_PEER_GAIN,
-      piccoloRelativeGain:PICCOLO_RELATIVE_GAIN,
+      instrumentBalance:INSTRUMENT_BALANCE,
+      sampleRms:SAMPLE_RMS,
+      sampleOffsets:SAMPLE_OFFSETS,
       laneRoles:STRIPED_LANE_ROLES,
+      ensembles:PEER_ENSEMBLES.map(ensemble=>({
+        slot:ensemble.slot,
+        name:ensemble.name,
+        groove:ensemble.groove,
+        leads:ensemble.leads,
+        foregroundGain:ensemble.foregroundGain,
+        backgroundGain:ensemble.backgroundGain,
+        normalize:Number(ensemble.normalize.toFixed(6)),
+        laneGains:ensemble.laneGains,
+        lanes:ensemble.lanes
+      })),
+      ensembleAssignment:'Use the sticky peer slot from assignPeerVoices when available, otherwise peer_id % 8. Every ensemble still plays all 8 striped lanes and both ordered motif pitches so payloads stay lossless.',
       envelopes:INSTRUMENT_ENVELOPES,
       queueCap:STRIPED_BEAT_QUEUE_CAP,
       queueCapMotifs:PAYLOAD_QUEUE_CAP,
@@ -1341,7 +1641,7 @@ export function codebookDocument(){
       maxFrameMotifs:PAYLOAD_MAX_FRAME_MOTIFS,
       maxFrameBeats:PAYLOAD_MAX_FRAME_BEATS,
       overflowRule:'When the shared striped beat queue exceeds 256 beats, drop oldest whole frames by frame seq. Never truncate a single valid 80-byte headers frame (14 beats, 8.4 s) or 256-byte tx frame (43 beats, 25.8 s).',
-      silenceRule:'All 8 peer lanes schedule zero notes unless real /sync-frames payloads exist. /peers byte deltas may still play motif notes. Idle, mute, suspend, disconnect, 0 peers, and counter reset keep the striped queue silent.',
+      silenceRule:'All 8 peer lanes schedule zero notes unless real /sync-frames payloads exist. /peers byte deltas play motif notes only when /sync-frames is unavailable. Idle, mute, suspend, disconnect, 0 peers, and counter reset keep the striped queue silent.',
       decodeHint:'A listener reads each 600 ms beat as up to eight staggered 2-note motifs, one per orchestra lane, maps each ordered pair through that instrument 8-note alphabet, unpacks 6 bits per lane, then slices to the recorded nibbleCount.'
     },
     peer_voices:PEER_VOICES.map(voice=>({
@@ -1353,7 +1653,7 @@ export function codebookDocument(){
       payloadAlphabet:motifAlphabetForVoice({...voice,peerId:voice.slot})
     })),
     maxPeerVoices:MAX_PEER_VOICES,
-    assignmentRule:'Keep a sticky peer_id to voice_slot map while connected. New peers take the lowest free slot. Disconnecting a lower-ID peer never reassigns remaining peers. At most 8 concurrent peers receive a voice.',
+    assignmentRule:'Keep a sticky peer_id to voice_slot map while connected. New peers take the lowest free slot. Disconnecting a lower-ID peer never reassigns remaining peers. At most 8 concurrent peers receive a voice. The sticky slot also selects one of 8 orchestral ensembles; if no slot is assigned, peer_id % 8 is used.',
     instruments:INSTRUMENTS,
     directionRule:{
       sent:'Outbound counter increases use the call form of the motif, often an open fifth or rising figure, played on the peer assigned instrument.',
@@ -1372,7 +1672,8 @@ export function codebookDocument(){
       releaseFollowsNoteDuration:true,
       peerInstruments:INSTRUMENT_ENVELOPES,
       motifNoteGain:MOTIF_NOTE_GAIN,
-      staggeredPhrasing:'Each 600 ms beat gives every lane a distinct onset, duration, and attack so bowed strings, harp, woodwinds, brass, and piccolo read as separate orchestral sections.',
+      staggeredPhrasing:'Each 600 ms beat gives every lane a distinct onset, duration, and attack so bowed strings, harp, woodwinds, brass, and piccolo read as separate orchestral sections. Notes last 320-520 ms for strings, oboe, flute, and trumpet, at most 0.50 s for harp, at most 0.36 s for clarinet, and 200-280 ms for piccolo, with 100-160 ms release tails.',
+      sampleOffsets:SAMPLE_OFFSETS,
       stripedVoiceGain:stripedVoiceGainScale()
     },
     psychoacoustics:{
@@ -1388,8 +1689,10 @@ export function codebookDocument(){
       registerGain:'lows below MIDI 55 and highs above MIDI 76 receive a small Fletcher-Munson lift',
       bassMix:'Chain-ID contrabass plays at twice the previous linear gain (+6 dB) relative to peer voices. Mix headroom keeps the master limiter clean on phone speakers.',
       motifMix:'Each lane plays one note at a time from a 2-note motif, so the mix breathes and every instrument stays clearly heard.',
-      stripedMix:'Each striped lane motif is scaled by 1/sqrt(8)≈0.354, then by limiter headroom, with piccolo slightly quieter, so the 8 staggered lanes stay balanced against the 2× Chain-ID contrabass and clean under the -3 dB master limiter.',
-      stereoSeating:'Symphony StereoPanner seating: viola -0.65, violin -0.45, harp -0.25, oboe -0.10, clarinet +0.10, flute +0.25, trumpet +0.45, piccolo +0.65, contrabass 0.0.',
+      instrumentBalance:'Per-instrument mix gains RMS-match the VSCO 2 CE samples: clarinet 0.40×, trumpet 0.75×, and lifted viola, violin, harp, flute, and piccolo so the clarinet staccato no longer dominates.',
+      stripedMix:'Each striped lane motif is scaled by 1/sqrt(8)≈0.354, then by limiter headroom, instrument balance, and the peer ensemble foreground/background weights. Ensemble RMS is normalized so every peer stays at a consistent volume against the 2× Chain-ID contrabass and clean under the -3 dB master limiter.',
+      stereoSeating:'Default symphony seating remains viola -0.65 through piccolo +0.65 with contrabass centered at 0. Each peer ensemble applies its own stereo pan spread on top of that guarded StereoPanner stage.',
+      bowedStringOffset:'Viola starts 0.30 s into the sample and violin starts 0.24 s in, skipping the slow bow swell. Offsets are clamped below buffer.duration - 0.05 s.',
       separation:'Peer motif alphabets stay at MIDI 62-93, inside each instrument +/-12 semitone sample shift, and at least 5 semitones above the chain-id bass at MIDI 45-57 (about 110-220 Hz).'
     },
     silenceRule:'Peer instruments stay silent unless real /sync-frames payloads or /peers byte deltas exist. The Chain-ID bass loops only while the live feed is connected to at least one peer and audio is unmuted and running. Disconnect, idle 0-peer, stop, mute, and suspend schedule zero bass notes.',

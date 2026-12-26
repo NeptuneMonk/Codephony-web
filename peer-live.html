@@ -44,19 +44,30 @@
       <p>Peer instruments stay silent unless real sync-frame payloads or peer-counter byte deltas arrive. The contrabass Chain-ID bass line is the one protocol exception: it loops a 2-bar phone-audible groove while the feed is connected to at least one live peer and audio is unmuted. Disconnect, zero peers, mute, and suspend stop the bass immediately.</p>
       <h3>Peer voices</h3>
       <ul>
-        <li>Lane 0 · viola · bowed string swell · pan -0.65 · enters +0 ms</li>
-        <li>Lane 1 · violin · lyrical upper string · pan -0.45 · enters +75 ms</li>
-        <li>Lane 2 · harp · rippling plucked arpeggio · pan -0.25 · enters +150 ms</li>
-        <li>Lane 3 · clarinet · warm woodwind call · pan +0.10 · enters +180 ms</li>
-        <li>Lane 4 · oboe · expressive mid-woodwind answer · pan -0.10 · enters +260 ms</li>
-        <li>Lane 5 · flute · airy upper woodwind · pan +0.25 · enters +340 ms</li>
-        <li>Lane 6 · trumpet · crisp backbeat brass · pan +0.45 · enters +300 ms</li>
-        <li>Lane 7 · piccolo · light sparkling motif · pan +0.65 · enters +420 ms</li>
+        <li>Lane 0 · viola · bowed strings skip the slow swell and enter warm</li>
+        <li>Lane 1 · violin · lyrical upper strings with a shortened bow attack</li>
+        <li>Lane 2 · harp · plucked figures kept at or under 0.50 s</li>
+        <li>Lane 3 · clarinet · balanced woodwind, no longer the loudest lane</li>
+        <li>Lane 4 · oboe · expressive mid-woodwind</li>
+        <li>Lane 5 · flute · airy upper woodwind</li>
+        <li>Lane 6 · trumpet · brass slightly trimmed for balance</li>
+        <li>Lane 7 · piccolo · lifted sparkle in the high register</li>
+      </ul>
+      <h3>Per-peer ensembles</h3>
+      <ul>
+        <li>Slot 0 · Strings &amp; Harp · flowing legato</li>
+        <li>Slot 1 · Woodwind Choir · lyrical interlocking woodwinds</li>
+        <li>Slot 2 · Brass &amp; Strings · crisp syncopated backbeat</li>
+        <li>Slot 3 · Harp &amp; High Winds · sparkling cascade</li>
+        <li>Slot 4 · Violin &amp; Harp Concerto · singing lyrical</li>
+        <li>Slot 5 · Pastoral Oboe &amp; Viola · gentle sway</li>
+        <li>Slot 6 · Flute &amp; Piccolo Scherzo · bright lively rhythm</li>
+        <li>Slot 7 · Symphonic Tutti · grand staggered orchestra</li>
       </ul>
       <h3>Chain-ID bass</h3>
       <p>Contrabass loops a 2-bar D Dorian groove at 100 BPM in the phone-audible MIDI 45–57 band. Beat 1 is a D3+A2 sync marker. The next eight notes encode the 4-byte magic, then a CRC-4 checksum nibble, then a D3 pickup. Elektron mainnet magic is e1ec7a6e.</p>
       <h3>Live payload stream</h3>
-      <p>When the feed URL ends in /peers, the page also polls the sibling /sync-frames?after=&lt;seq&gt; endpoint. Each real payload is striped across all 8 orchestra lanes: lane = symbolIndex % 8, so viola, violin, harp, clarinet, oboe, flute, trumpet, and piccolo each play one ordered 2-note D Dorian melodic motif from that instrument's natural 8-note octave. Beats lock to the 100 BPM Chain-ID contrabass at 600 ms, 48 bits/beat, and 80 bits/sec. Each lane enters on its own offset so the sections stay distinct. A partial final beat plays only the remaining active lanes and leaves the others silent. Beat 0 of each new frame is accented. The contrabass Chain-ID bass stays centered underneath. If /sync-frames is missing, /peers byte-delta motifs stay sustained and musical. Quiet feeds show Waiting for sync frames.</p>
+      <p>When the feed URL ends in /peers, the page also polls the sibling /sync-frames?after=&lt;seq&gt; endpoint. Each real payload is striped across all 8 orchestra lanes: lane = symbolIndex % 8, so viola, violin, harp, clarinet, oboe, flute, trumpet, and piccolo each play one ordered 2-note D Dorian melodic motif from that instrument's natural 8-note octave. Beats lock to the 100 BPM Chain-ID contrabass at 600 ms, 48 bits/beat, and 80 bits/sec. Each peer keeps a sticky ensemble that changes foreground instruments, onset groove, and stereo spread without changing the decoded payload. A partial final beat plays only the remaining active lanes and leaves the others silent. Beat 0 of each new frame is accented. The contrabass Chain-ID bass stays centered underneath. While /sync-frames is available, /peers byte-delta chirps stay muted so they do not blur the ensemble. If /sync-frames is missing, /peers byte-delta motifs stay sustained and musical. Quiet feeds show Waiting for sync frames.</p>
       <h3>Message motifs</h3>
       <ul>
         <li><strong>ping / pong</strong> — open-fifth call, tonic answer.</li>
