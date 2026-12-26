@@ -15,16 +15,15 @@ Measured concert pitch can differ from the upstream filename label. Playback use
 
 | Encoded file | Upstream path | Upstream WAV SHA-256 |
 |---|---|---|
-| `cello-d3.mp3` | `Strings/Cello Section/susvib/susvib_D2_v1_1.wav` | `e8640dec9febc6e39fcf06b19d2c95a85d5ff8c38f13c9879e69f551eaf38ab8` |
 | `contrabass-d2.mp3` | `Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_D1_v1_rr1.wav` | `02aafdc953cd07649f4e0be571a5569c80665cf61ac6062b6bae22c302289d2f` |
 | `viola-d4.mp3` | `Strings/Viola Section/susvib/ViolaEns_susvib_D3_v1_1.wav` | `61ab4cfc0ea90c683433a7c50b3bb4fa86a81c9d4854589562707d54ed028349` |
-| `french-horn-d3.mp3` | `Brass/F Horn/sus/MOHorn_sus_D2_v2_1.wav` | `9155ef0c33c06ebe55daeaaaca7dec4090578af6cf3d6a028fbfa7b7f2ec876e` |
 | `violin-d4.mp3` | `Strings/Violin Section/susVib/VlnEns_susVib_D3_v1.wav` | `583e660bc5daa4e094aef5fc014fbb92751040be8741ed7a16847306a1fe0a99` |
-| `violin-pizz-d4.mp3` | `Strings/Violin Section/Pizz/VlnEns_Pizz_D3_v1_rr1.wav` | `fb8819b3626d141393a6bd25daaba728dade39b9f611e6ec449d9018fb3f699c` |
+| `harp-d4.mp3` | `Strings/Harp/KSHarp_D4_mf.wav` | `ebfde8aab4411019e37e3426f4dd88d6a52a38c2d0261d7f10ec63d8ff584dc7` |
+| `trumpet-d4.mp3` | `Brass/Trumpet/sus/Sum_SHTrumpet_sus_D4_v1_rr1.wav` | `fa4a3f77ead22cb58afdaa1732b9b6c8ec6033708ae339df6446a56c1b7cc8e9` |
+| `oboe-d5.mp3` | `Woodwinds/Oboe/Sus/Oboe_Sus_D4_v1_Main.wav` | `cbc9cdf1b6ca5765ec67918cd4a19669f792f9c6f755837ab807d3b8e0f3dfa9` |
 | `clarinet-d5.mp3` | `Woodwinds/Clarinet/stac/DCClar_stac_D4_v1_rr1_sum.wav` | `eb4305356c58c5c14e3bcbe24aa888ee361024412016ac02acdda15668387c40` |
 | `flute-a5.mp3` | `Woodwinds/Flute/susvib/LDFlute_susvib_A4_v1_1.wav` | `cf3c1c30943b8b8ef8b5b9ced89430c014987a037204098d002f86e424391ba9` |
-| `harp-d4.mp3` | `Strings/Harp/KSHarp_D4_mf.wav` | `ebfde8aab4411019e37e3426f4dd88d6a52a38c2d0261d7f10ec63d8ff584dc7` |
-| `timpani-hit.mp3` | `Percussion/Timpani/Timpani2_Hit_v3_rr1_Sum.wav` | `69e5d604effd3f29c86117d22ad2335f73e43f5d47868dc57d8fa593975ee241` |
+| `piccolo-g5.mp3` | `Woodwinds/Piccolo/Sus/piccolo_G5_sustain1.wav` | `1d12025a1985e51c4223b21b03baa9dc3c4f6a344f0358bcdcfdecce41158cd5` |
 
 Processing: onset trim, short note window, fade in/out, loudness normalize, MP3 at about 112 kbps. Sustain excerpts are short notes, not looping drones.
 
