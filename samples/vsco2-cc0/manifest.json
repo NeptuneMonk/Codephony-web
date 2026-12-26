@@ -1,0 +1,130 @@
+{
+  "library": "Versilian Studios VSCO 2 Community Edition",
+  "license": "CC0-1.0",
+  "upstream": "https://github.com/sgossner/VSCO-2-CE",
+  "format": "mp3",
+  "bitrateKbps": 112,
+  "pitchShiftSemitones": 7,
+  "instruments": [
+    {
+      "id": "cello",
+      "family": "low-strings",
+      "register": "low",
+      "rootMidi": 50,
+      "rootHz": 146.83,
+      "pitchShiftSemitones": 7,
+      "file": "samples/vsco2-cc0/cello-d3.mp3",
+      "upstreamFile": "Strings/Cello Section/susvib/susvib_D2_v1_1.wav",
+      "filenamePitch": "D2",
+      "measuredPitch": "D3"
+    },
+    {
+      "id": "contrabass",
+      "family": "low-strings",
+      "register": "low",
+      "rootMidi": 38,
+      "rootHz": 73.42,
+      "pitchShiftSemitones": 7,
+      "file": "samples/vsco2-cc0/contrabass-d2.mp3",
+      "upstreamFile": "Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_D1_v1_rr1.wav",
+      "filenamePitch": "D1",
+      "measuredPitch": "D2"
+    },
+    {
+      "id": "viola",
+      "family": "mid-low",
+      "register": "mid-low",
+      "rootMidi": 62,
+      "rootHz": 293.66,
+      "pitchShiftSemitones": 7,
+      "file": "samples/vsco2-cc0/viola-d4.mp3",
+      "upstreamFile": "Strings/Viola Section/susvib/ViolaEns_susvib_D3_v1_1.wav",
+      "filenamePitch": "D3",
+      "measuredPitch": "D4"
+    },
+    {
+      "id": "french-horn",
+      "family": "mid-low",
+      "register": "mid-low",
+      "rootMidi": 50,
+      "rootHz": 146.83,
+      "pitchShiftSemitones": 7,
+      "file": "samples/vsco2-cc0/french-horn-d3.mp3",
+      "upstreamFile": "Brass/F Horn/sus/MOHorn_sus_D2_v2_1.wav",
+      "filenamePitch": "D2",
+      "measuredPitch": "D3"
+    },
+    {
+      "id": "violin",
+      "family": "mid-high",
+      "register": "mid-high",
+      "rootMidi": 62,
+      "rootHz": 293.66,
+      "pitchShiftSemitones": 7,
+      "file": "samples/vsco2-cc0/violin-d4.mp3",
+      "upstreamFile": "Strings/Violin Section/susVib/VlnEns_susVib_D3_v1.wav",
+      "filenamePitch": "D3",
+      "measuredPitch": "D4"
+    },
+    {
+      "id": "violin-pizz",
+      "family": "mid-high",
+      "register": "mid-high",
+      "rootMidi": 62,
+      "rootHz": 293.66,
+      "pitchShiftSemitones": 7,
+      "file": "samples/vsco2-cc0/violin-pizz-d4.mp3",
+      "upstreamFile": "Strings/Violin Section/Pizz/VlnEns_Pizz_D3_v1_rr1.wav",
+      "filenamePitch": "D3",
+      "measuredPitch": "D4"
+    },
+    {
+      "id": "clarinet",
+      "family": "mid-high",
+      "register": "mid-high",
+      "rootMidi": 74,
+      "rootHz": 587.33,
+      "pitchShiftSemitones": 7,
+      "file": "samples/vsco2-cc0/clarinet-d5.mp3",
+      "upstreamFile": "Woodwinds/Clarinet/stac/DCClar_stac_D4_v1_rr1_sum.wav",
+      "filenamePitch": "D4",
+      "measuredPitch": "D5"
+    },
+    {
+      "id": "flute",
+      "family": "high",
+      "register": "high",
+      "rootMidi": 81,
+      "rootHz": 880.0,
+      "pitchShiftSemitones": 7,
+      "file": "samples/vsco2-cc0/flute-a5.mp3",
+      "upstreamFile": "Woodwinds/Flute/susvib/LDFlute_susvib_A4_v1_1.wav",
+      "filenamePitch": "A4",
+      "measuredPitch": "A5"
+    },
+    {
+      "id": "harp",
+      "family": "high",
+      "register": "high",
+      "rootMidi": 62,
+      "rootHz": 293.66,
+      "pitchShiftSemitones": 7,
+      "file": "samples/vsco2-cc0/harp-d4.mp3",
+      "upstreamFile": "Strings/Harp/KSHarp_D4_mf.wav",
+      "filenamePitch": "D4",
+      "measuredPitch": "D4"
+    },
+    {
+      "id": "timpani",
+      "family": "percussion",
+      "register": "low",
+      "rootMidi": 50,
+      "rootHz": 146.83,
+      "pitchShiftSemitones": 5,
+      "file": "samples/vsco2-cc0/timpani-hit.mp3",
+      "upstreamFile": "Percussion/Timpani/Timpani2_Hit_v3_rr1_Sum.wav",
+      "filenamePitch": "unpitched hit",
+      "measuredPitch": "low drum resonance near D3"
+    }
+  ]
+}

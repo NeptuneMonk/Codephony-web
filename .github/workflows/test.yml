@@ -17,6 +17,7 @@ jobs:
           node --check app.js
           node --check modes.js
           node --check peer-audio.js
+          node --check peer-orchestra-audio.js
           node --check peer-counter-engine.js
           node --check peer-counter.js
           node --check peer-live.js

@@ -17,17 +17,31 @@ function walk(dir, files=[]){
   return files;
 }
 
-test('repository contains no sample audio files or Philharmonia sample URLs', ()=>{
+test('repository contains only CC0 VSCO2 mp3 samples and no Philharmonia sample URLs', ()=>{
   const files=walk(ROOT);
+  const allowedAudio=new Set();
   for(const file of files){
-    assert.equal(['.mp3','.wav','.ogg','.flac','.aac'].includes(extname(file).toLowerCase()), false, file);
+    const ext=extname(file).toLowerCase();
+    if(['.wav','.ogg','.flac','.aac'].includes(ext))assert.fail(file);
+    if(ext==='.mp3'){
+      assert.match(file, /\/samples\/vsco2-cc0\/[^/]+\.mp3$/);
+      allowedAudio.add(file);
+    }
     if(file.includes('/tests/'))continue;
-    if(['.html','.js','.css','.md','.json','.yml','.yaml'].includes(extname(file))){
+    if(['.html','.js','.css','.md','.json','.yml','.yaml'].includes(ext)){
       const text=readFileSync(file,'utf8');
       assert.equal(/philharmonia.*\.(mp3|wav|ogg)/i.test(text), false, file);
-      assert.equal(/\.(mp3|wav|ogg)(\?|"|'|\s|$)/i.test(text), false, file);
+      const refs=[...text.matchAll(/[\w./-]+\.(?:mp3|wav|ogg)/gi)].map(m=>m[0]);
+      for(const ref of refs){
+        if(file.includes('/samples/vsco2-cc0/')&&ref.endsWith('.wav'))continue;
+        const base=ref.split('/').pop();
+        const allowed=ref.includes('samples/vsco2-cc0/')||statSync(join(ROOT,'samples/vsco2-cc0',base),{throwIfNoEntry:false})?.isFile();
+        assert.equal(Boolean(allowed), true, `${file} -> ${ref}`);
+        assert.equal(ref.endsWith('.mp3'), true, `${file} -> ${ref}`);
+      }
     }
   }
+  assert.equal(allowedAudio.size>=10, true);
 });
 
 test('public JS does not embed credentials or raw IPv4 addresses', ()=>{

@@ -30,6 +30,35 @@
     <p id="feed-badge" class="badge" data-state="idle">Not connected</p>
     <p id="last-update">Last update: —</p>
     <p id="status" role="status">Not connected. No live node feed configured.</p>
+    <details class="listening-key">
+      <summary>Listening Key</summary>
+      <p>Sound plays only when a real peer counter increases. Silence means no new measured activity. Pitches stay in D Dorian. Each peer id maps to a stereo lane and register. Sent events call; received events answer and resolve toward D.</p>
+      <h3>Peer lanes</h3>
+      <ul>
+        <li>Slot 0 · cello · low · far left</li>
+        <li>Slot 1 · contrabass · low · left</li>
+        <li>Slot 2 · viola · mid-low · left-center</li>
+        <li>Slot 3 · french horn · mid-low · near center</li>
+        <li>Slot 4 · clarinet · mid · center</li>
+        <li>Slot 5 · violin · mid-high · right-center</li>
+        <li>Slot 6 · violin pizzicato · mid-high · right</li>
+        <li>Slot 7 · flute · high · far right</li>
+        <li>Slot 8 · harp · high · far right</li>
+      </ul>
+      <h3>Message motifs</h3>
+      <ul>
+        <li><strong>ping / pong</strong> — harp or pizzicato call-and-response. Sent: open fifth. Received: tonic resolution.</li>
+        <li><strong>inv / getdata</strong> — clarinet staccato. Sent rises; received answers downward.</li>
+        <li><strong>headers / getheaders / sendheaders</strong> — warm sustained strings.</li>
+        <li><strong>block / cmpctblock / blocktxn / getblocktxn</strong> — french horn with timpani tonic cadence.</li>
+        <li><strong>tx / mempool</strong> — lively pizzicato or flute figures.</li>
+        <li><strong>version / verack</strong> — cello handshake, then viola acknowledge.</li>
+        <li><strong>addr / addrv2 / getaddr / sendaddrv2</strong> — harp or clarinet address cues.</li>
+        <li><strong>feefilter / sendcmpct / wtxidrelay</strong> — flute neighbor, horn compact-mode, violin-harp relay.</li>
+        <li><strong>notfound / reject</strong> — descending pizzicato, or low cello minor-third cue resolving home.</li>
+      </ul>
+      <p>Louder notes mean a larger byte increase. The machine-readable map is <a href="samples/vsco2-cc0/acoustic-codebook.json">acoustic-codebook.json</a>. Samples are CC0 VSCO 2 CE recordings; see <a href="samples/vsco2-cc0/LICENSE.md">sample license</a>.</p>
+    </details>
   </header>
   <main>
     <section class="panel" id="observed">

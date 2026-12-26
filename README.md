@@ -1,6 +1,6 @@
 # Codephony Web 🎼⚡
 
-Public, sample-free website for the nine-peer Codephony Elektron Philharmonic concept.
+Public website for the nine-peer Codephony Elektron Philharmonic concept. Live peer-counter pages play CC0 orchestral samples from Versilian Studios VSCO 2 Community Edition.
 
 ## Pages
 
@@ -16,9 +16,9 @@ After merging the PR: repository **Settings → Pages → Build and deployment �
 ## Audio and data provenance
 
 - The homepage demo uses **temporary synthesized tones** and **simulated network events**, explicitly labeled. It is not a live Elektron monitor.
-- Live Peer Orchestra and Manual Counter also use browser Web Audio synthesis only. No third-party sample files are included or fetched.
+- Live Peer Orchestra and Manual Counter play compact CC0 1.0 VSCO 2 CE orchestral samples from `samples/vsco2-cc0/`. Synth tones remain as an automatic fallback while samples load or if a file fails to decode.
+- Mapping is deterministic: peer id selects register and stereo lane, message type selects a documented motif, and direction selects call versus answer. The machine-readable map is `samples/vsco2-cc0/acoustic-codebook.json`.
 - The real Philharmonia MP3s are **not** included. They remain in the private development repository because Philharmonia permits musical compositions but restricts redistribution of raw recordings as samples or a sampler instrument.
-- Future finished orchestral recordings can be hosted as playable compositions, without exposing the original sample files.
 - Live peer-counter listening requires a separately deployed, secured, sanitized HTTPS feed. Never embed RPC credentials, Access secrets, or peer IPs in the public website.
 
 ## Tests

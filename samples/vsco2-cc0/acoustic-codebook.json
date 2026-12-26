@@ -1,0 +1,1476 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "sampleLibrary": "Versilian Studios VSCO 2 Community Edition",
+  "upstream": "https://github.com/sgossner/VSCO-2-CE",
+  "mode": {
+    "name": "D Dorian",
+    "tonicMidi": 62,
+    "degrees": [
+      0,
+      2,
+      3,
+      5,
+      7,
+      9,
+      10
+    ],
+    "scale": [
+      {
+        "degree": 0,
+        "octave": -2,
+        "midi": 38,
+        "hz": 73.4162,
+        "name": "D"
+      },
+      {
+        "degree": 1,
+        "octave": -2,
+        "midi": 40,
+        "hz": 82.4069,
+        "name": "E"
+      },
+      {
+        "degree": 2,
+        "octave": -2,
+        "midi": 41,
+        "hz": 87.3071,
+        "name": "F"
+      },
+      {
+        "degree": 3,
+        "octave": -2,
+        "midi": 43,
+        "hz": 97.9989,
+        "name": "G"
+      },
+      {
+        "degree": 4,
+        "octave": -2,
+        "midi": 45,
+        "hz": 110,
+        "name": "A"
+      },
+      {
+        "degree": 5,
+        "octave": -2,
+        "midi": 47,
+        "hz": 123.4708,
+        "name": "B"
+      },
+      {
+        "degree": 6,
+        "octave": -2,
+        "midi": 48,
+        "hz": 130.8128,
+        "name": "C"
+      },
+      {
+        "degree": 0,
+        "octave": -1,
+        "midi": 50,
+        "hz": 146.8324,
+        "name": "D"
+      },
+      {
+        "degree": 1,
+        "octave": -1,
+        "midi": 52,
+        "hz": 164.8138,
+        "name": "E"
+      },
+      {
+        "degree": 2,
+        "octave": -1,
+        "midi": 53,
+        "hz": 174.6141,
+        "name": "F"
+      },
+      {
+        "degree": 3,
+        "octave": -1,
+        "midi": 55,
+        "hz": 195.9977,
+        "name": "G"
+      },
+      {
+        "degree": 4,
+        "octave": -1,
+        "midi": 57,
+        "hz": 220,
+        "name": "A"
+      },
+      {
+        "degree": 5,
+        "octave": -1,
+        "midi": 59,
+        "hz": 246.9417,
+        "name": "B"
+      },
+      {
+        "degree": 6,
+        "octave": -1,
+        "midi": 60,
+        "hz": 261.6256,
+        "name": "C"
+      },
+      {
+        "degree": 0,
+        "octave": 0,
+        "midi": 62,
+        "hz": 293.6648,
+        "name": "D"
+      },
+      {
+        "degree": 1,
+        "octave": 0,
+        "midi": 64,
+        "hz": 329.6276,
+        "name": "E"
+      },
+      {
+        "degree": 2,
+        "octave": 0,
+        "midi": 65,
+        "hz": 349.2282,
+        "name": "F"
+      },
+      {
+        "degree": 3,
+        "octave": 0,
+        "midi": 67,
+        "hz": 391.9954,
+        "name": "G"
+      },
+      {
+        "degree": 4,
+        "octave": 0,
+        "midi": 69,
+        "hz": 440,
+        "name": "A"
+      },
+      {
+        "degree": 5,
+        "octave": 0,
+        "midi": 71,
+        "hz": 493.8833,
+        "name": "B"
+      },
+      {
+        "degree": 6,
+        "octave": 0,
+        "midi": 72,
+        "hz": 523.2511,
+        "name": "C"
+      },
+      {
+        "degree": 0,
+        "octave": 1,
+        "midi": 74,
+        "hz": 587.3295,
+        "name": "D"
+      },
+      {
+        "degree": 1,
+        "octave": 1,
+        "midi": 76,
+        "hz": 659.2551,
+        "name": "E"
+      },
+      {
+        "degree": 2,
+        "octave": 1,
+        "midi": 77,
+        "hz": 698.4565,
+        "name": "F"
+      },
+      {
+        "degree": 3,
+        "octave": 1,
+        "midi": 79,
+        "hz": 783.9909,
+        "name": "G"
+      },
+      {
+        "degree": 4,
+        "octave": 1,
+        "midi": 81,
+        "hz": 880,
+        "name": "A"
+      },
+      {
+        "degree": 5,
+        "octave": 1,
+        "midi": 83,
+        "hz": 987.7666,
+        "name": "B"
+      },
+      {
+        "degree": 6,
+        "octave": 1,
+        "midi": 84,
+        "hz": 1046.5023,
+        "name": "C"
+      },
+      {
+        "degree": 0,
+        "octave": 2,
+        "midi": 86,
+        "hz": 1174.6591,
+        "name": "D"
+      },
+      {
+        "degree": 1,
+        "octave": 2,
+        "midi": 88,
+        "hz": 1318.5102,
+        "name": "E"
+      },
+      {
+        "degree": 2,
+        "octave": 2,
+        "midi": 89,
+        "hz": 1396.9129,
+        "name": "F"
+      },
+      {
+        "degree": 3,
+        "octave": 2,
+        "midi": 91,
+        "hz": 1567.9817,
+        "name": "G"
+      },
+      {
+        "degree": 4,
+        "octave": 2,
+        "midi": 93,
+        "hz": 1760,
+        "name": "A"
+      },
+      {
+        "degree": 5,
+        "octave": 2,
+        "midi": 95,
+        "hz": 1975.5332,
+        "name": "B"
+      },
+      {
+        "degree": 6,
+        "octave": 2,
+        "midi": 96,
+        "hz": 2093.0045,
+        "name": "C"
+      }
+    ]
+  },
+  "peerSlots": [
+    {
+      "slot": 0,
+      "instrument": "cello",
+      "family": "low-strings",
+      "register": "low",
+      "octaveOffset": -12,
+      "pan": -0.82
+    },
+    {
+      "slot": 1,
+      "instrument": "contrabass",
+      "family": "low-strings",
+      "register": "low",
+      "octaveOffset": -12,
+      "pan": -0.62
+    },
+    {
+      "slot": 2,
+      "instrument": "viola",
+      "family": "mid-low",
+      "register": "mid-low",
+      "octaveOffset": -12,
+      "pan": -0.4
+    },
+    {
+      "slot": 3,
+      "instrument": "french-horn",
+      "family": "mid-low",
+      "register": "mid-low",
+      "octaveOffset": -12,
+      "pan": -0.18
+    },
+    {
+      "slot": 4,
+      "instrument": "clarinet",
+      "family": "mid-high",
+      "register": "mid",
+      "octaveOffset": 0,
+      "pan": 0
+    },
+    {
+      "slot": 5,
+      "instrument": "violin",
+      "family": "mid-high",
+      "register": "mid-high",
+      "octaveOffset": 0,
+      "pan": 0.22
+    },
+    {
+      "slot": 6,
+      "instrument": "violin-pizz",
+      "family": "mid-high",
+      "register": "mid-high",
+      "octaveOffset": 0,
+      "pan": 0.42
+    },
+    {
+      "slot": 7,
+      "instrument": "flute",
+      "family": "high",
+      "register": "high",
+      "octaveOffset": 12,
+      "pan": 0.62
+    },
+    {
+      "slot": 8,
+      "instrument": "harp",
+      "family": "high",
+      "register": "high",
+      "octaveOffset": 12,
+      "pan": 0.82
+    }
+  ],
+  "instruments": {
+    "cello": {
+      "id": "cello",
+      "family": "low-strings",
+      "register": "low",
+      "rootMidi": 50,
+      "rootHz": 146.83,
+      "file": "samples/vsco2-cc0/cello-d3.mp3",
+      "pitchShiftSemitones": 7,
+      "fallbackType": "sawtooth"
+    },
+    "contrabass": {
+      "id": "contrabass",
+      "family": "low-strings",
+      "register": "low",
+      "rootMidi": 38,
+      "rootHz": 73.42,
+      "file": "samples/vsco2-cc0/contrabass-d2.mp3",
+      "pitchShiftSemitones": 7,
+      "fallbackType": "triangle"
+    },
+    "viola": {
+      "id": "viola",
+      "family": "mid-low",
+      "register": "mid-low",
+      "rootMidi": 62,
+      "rootHz": 293.66,
+      "file": "samples/vsco2-cc0/viola-d4.mp3",
+      "pitchShiftSemitones": 7,
+      "fallbackType": "sawtooth"
+    },
+    "french-horn": {
+      "id": "french-horn",
+      "family": "mid-low",
+      "register": "mid-low",
+      "rootMidi": 50,
+      "rootHz": 146.83,
+      "file": "samples/vsco2-cc0/french-horn-d3.mp3",
+      "pitchShiftSemitones": 7,
+      "fallbackType": "triangle"
+    },
+    "violin": {
+      "id": "violin",
+      "family": "mid-high",
+      "register": "mid-high",
+      "rootMidi": 62,
+      "rootHz": 293.66,
+      "file": "samples/vsco2-cc0/violin-d4.mp3",
+      "pitchShiftSemitones": 7,
+      "fallbackType": "sawtooth"
+    },
+    "violin-pizz": {
+      "id": "violin-pizz",
+      "family": "mid-high",
+      "register": "mid-high",
+      "rootMidi": 62,
+      "rootHz": 293.66,
+      "file": "samples/vsco2-cc0/violin-pizz-d4.mp3",
+      "pitchShiftSemitones": 7,
+      "fallbackType": "triangle"
+    },
+    "clarinet": {
+      "id": "clarinet",
+      "family": "mid-high",
+      "register": "mid-high",
+      "rootMidi": 74,
+      "rootHz": 587.33,
+      "file": "samples/vsco2-cc0/clarinet-d5.mp3",
+      "pitchShiftSemitones": 7,
+      "fallbackType": "square"
+    },
+    "flute": {
+      "id": "flute",
+      "family": "high",
+      "register": "high",
+      "rootMidi": 81,
+      "rootHz": 880,
+      "file": "samples/vsco2-cc0/flute-a5.mp3",
+      "pitchShiftSemitones": 7,
+      "fallbackType": "sine"
+    },
+    "harp": {
+      "id": "harp",
+      "family": "high",
+      "register": "high",
+      "rootMidi": 62,
+      "rootHz": 293.66,
+      "file": "samples/vsco2-cc0/harp-d4.mp3",
+      "pitchShiftSemitones": 7,
+      "fallbackType": "triangle"
+    },
+    "timpani": {
+      "id": "timpani",
+      "family": "percussion",
+      "register": "low",
+      "rootMidi": 50,
+      "rootHz": 146.83,
+      "file": "samples/vsco2-cc0/timpani-hit.mp3",
+      "pitchShiftSemitones": 5,
+      "fallbackType": "sine"
+    }
+  },
+  "directionRule": {
+    "sent": "Outbound counter increases use the call form of the motif, often an open fifth or rising figure.",
+    "received": "Inbound counter increases use the answer form of the motif and resolve toward the D tonic."
+  },
+  "velocity": {
+    "formula": "gain = VELOCITY_MIN + (VELOCITY_MAX-VELOCITY_MIN) * clamp(log(1+deltaBytes)/log(1+VELOCITY_REF_BYTES), 0, 1)",
+    "VELOCITY_MIN": 0.045,
+    "VELOCITY_MAX": 0.205,
+    "VELOCITY_REF_BYTES": 65536,
+    "zeroDelta": "deltaBytes <= 0 produces silence"
+  },
+  "envelopes": {
+    "sampleAttackSec": 0.012,
+    "synthAttackSec": 0.02,
+    "releaseFollowsNoteDuration": true
+  },
+  "psychoacoustics": {
+    "lowpassHz": 6200,
+    "reverbWet": 0.18,
+    "reverbDry": 0.82,
+    "registerGain": "lows below MIDI 55 and highs above MIDI 76 receive a small Fletcher-Munson lift"
+  },
+  "silenceRule": "Sound plays only when a real peer counter increases. Missing activity, first baselines, recoveries, and zero deltas stay silent.",
+  "motifs": {
+    "version": {
+      "sent": {
+        "label": "cello handshake tonic",
+        "notes": [
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.46,
+            "instrument": "cello"
+          }
+        ]
+      },
+      "received": {
+        "label": "cello handshake fifth",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.42,
+            "instrument": "cello"
+          },
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0.14,
+            "duration": 0.46,
+            "instrument": "cello"
+          }
+        ]
+      }
+    },
+    "verack": {
+      "sent": {
+        "label": "viola acknowledge third",
+        "notes": [
+          {
+            "degree": 2,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.4,
+            "instrument": "viola"
+          }
+        ]
+      },
+      "received": {
+        "label": "viola acknowledge tonic",
+        "notes": [
+          {
+            "degree": 2,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.32,
+            "instrument": "viola"
+          },
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0.12,
+            "duration": 0.42,
+            "instrument": "viola"
+          }
+        ]
+      }
+    },
+    "inv": {
+      "sent": {
+        "label": "clarinet ascending staccato request",
+        "notes": [
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.14,
+            "instrument": "clarinet"
+          },
+          {
+            "degree": 2,
+            "octave": 0,
+            "delay": 0.09,
+            "duration": 0.14,
+            "instrument": "clarinet"
+          },
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0.18,
+            "duration": 0.16,
+            "instrument": "clarinet"
+          }
+        ]
+      },
+      "received": {
+        "label": "clarinet answering staccato",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.14,
+            "instrument": "clarinet"
+          },
+          {
+            "degree": 2,
+            "octave": 0,
+            "delay": 0.09,
+            "duration": 0.14,
+            "instrument": "clarinet"
+          },
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0.18,
+            "duration": 0.16,
+            "instrument": "clarinet"
+          }
+        ]
+      }
+    },
+    "getdata": {
+      "sent": {
+        "label": "clarinet rising request",
+        "notes": [
+          {
+            "degree": 1,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.14,
+            "instrument": "clarinet"
+          },
+          {
+            "degree": 3,
+            "octave": 0,
+            "delay": 0.09,
+            "duration": 0.14,
+            "instrument": "clarinet"
+          },
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0.18,
+            "duration": 0.16,
+            "instrument": "clarinet"
+          }
+        ]
+      },
+      "received": {
+        "label": "clarinet falling answer",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.14,
+            "instrument": "clarinet"
+          },
+          {
+            "degree": 3,
+            "octave": 0,
+            "delay": 0.09,
+            "duration": 0.14,
+            "instrument": "clarinet"
+          },
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0.18,
+            "duration": 0.18,
+            "instrument": "clarinet"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "sent": {
+        "label": "viola sustained rise",
+        "notes": [
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.55,
+            "instrument": "viola"
+          },
+          {
+            "degree": 2,
+            "octave": -1,
+            "delay": 0.16,
+            "duration": 0.5,
+            "instrument": "viola"
+          }
+        ]
+      },
+      "received": {
+        "label": "violin sustained answer",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.52,
+            "instrument": "violin"
+          },
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0.18,
+            "duration": 0.55,
+            "instrument": "violin"
+          }
+        ]
+      }
+    },
+    "getheaders": {
+      "sent": {
+        "label": "viola questioning rise",
+        "notes": [
+          {
+            "degree": 1,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.5,
+            "instrument": "viola"
+          },
+          {
+            "degree": 4,
+            "octave": -1,
+            "delay": 0.15,
+            "duration": 0.52,
+            "instrument": "viola"
+          }
+        ]
+      },
+      "received": {
+        "label": "cello grounded answer",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.5,
+            "instrument": "cello"
+          },
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0.18,
+            "duration": 0.56,
+            "instrument": "cello"
+          }
+        ]
+      }
+    },
+    "block": {
+      "sent": {
+        "label": "horn and timpani tonic cadence",
+        "notes": [
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.48,
+            "instrument": "french-horn"
+          },
+          {
+            "degree": 4,
+            "octave": -1,
+            "delay": 0.08,
+            "duration": 0.42,
+            "instrument": "french-horn"
+          },
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0.02,
+            "duration": 0.55,
+            "instrument": "timpani"
+          }
+        ]
+      },
+      "received": {
+        "label": "horn cadence resolving home",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.42,
+            "instrument": "french-horn"
+          },
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0.12,
+            "duration": 0.55,
+            "instrument": "french-horn"
+          },
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0.04,
+            "duration": 0.58,
+            "instrument": "timpani"
+          }
+        ]
+      }
+    },
+    "cmpctblock": {
+      "sent": {
+        "label": "compact horn cadence",
+        "notes": [
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.4,
+            "instrument": "french-horn"
+          },
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0.02,
+            "duration": 0.48,
+            "instrument": "timpani"
+          }
+        ]
+      },
+      "received": {
+        "label": "compact horn resolution",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.36,
+            "instrument": "french-horn"
+          },
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0.1,
+            "duration": 0.5,
+            "instrument": "french-horn"
+          },
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0.03,
+            "duration": 0.5,
+            "instrument": "timpani"
+          }
+        ]
+      }
+    },
+    "ping": {
+      "sent": {
+        "label": "harp open-fifth call",
+        "notes": [
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.28,
+            "instrument": "harp"
+          },
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0.11,
+            "duration": 0.3,
+            "instrument": "harp"
+          }
+        ]
+      },
+      "received": {
+        "label": "pizzicato tonic answer",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.22,
+            "instrument": "violin-pizz"
+          },
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0.12,
+            "duration": 0.26,
+            "instrument": "violin-pizz"
+          }
+        ]
+      }
+    },
+    "pong": {
+      "sent": {
+        "label": "pizzicato open-fifth call",
+        "notes": [
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.22,
+            "instrument": "violin-pizz"
+          },
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0.1,
+            "duration": 0.24,
+            "instrument": "violin-pizz"
+          }
+        ]
+      },
+      "received": {
+        "label": "harp tonic resolution",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.26,
+            "instrument": "harp"
+          },
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0.12,
+            "duration": 0.32,
+            "instrument": "harp"
+          }
+        ]
+      }
+    },
+    "addr": {
+      "sent": {
+        "label": "harp address fifth",
+        "notes": [
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.24,
+            "instrument": "harp"
+          },
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0.1,
+            "duration": 0.26,
+            "instrument": "harp"
+          }
+        ]
+      },
+      "received": {
+        "label": "harp address tonic",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.24,
+            "instrument": "harp"
+          },
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0.1,
+            "duration": 0.28,
+            "instrument": "harp"
+          }
+        ]
+      }
+    },
+    "addrv2": {
+      "sent": {
+        "label": "harp v2 address sixth",
+        "notes": [
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.24,
+            "instrument": "harp"
+          },
+          {
+            "degree": 5,
+            "octave": 0,
+            "delay": 0.1,
+            "duration": 0.26,
+            "instrument": "harp"
+          }
+        ]
+      },
+      "received": {
+        "label": "harp v2 tonic close",
+        "notes": [
+          {
+            "degree": 5,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.24,
+            "instrument": "harp"
+          },
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0.1,
+            "duration": 0.28,
+            "instrument": "harp"
+          }
+        ]
+      }
+    },
+    "tx": {
+      "sent": {
+        "label": "pizzicato rising figure",
+        "notes": [
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.18,
+            "instrument": "violin-pizz"
+          },
+          {
+            "degree": 2,
+            "octave": 0,
+            "delay": 0.08,
+            "duration": 0.18,
+            "instrument": "violin-pizz"
+          },
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0.16,
+            "duration": 0.2,
+            "instrument": "violin-pizz"
+          }
+        ]
+      },
+      "received": {
+        "label": "pizzicato falling figure",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.18,
+            "instrument": "violin-pizz"
+          },
+          {
+            "degree": 2,
+            "octave": 0,
+            "delay": 0.08,
+            "duration": 0.18,
+            "instrument": "violin-pizz"
+          },
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0.16,
+            "duration": 0.22,
+            "instrument": "violin-pizz"
+          }
+        ]
+      }
+    },
+    "blocktxn": {
+      "sent": {
+        "label": "horn fifth with timpani",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.4,
+            "instrument": "french-horn"
+          },
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0.03,
+            "duration": 0.5,
+            "instrument": "timpani"
+          }
+        ]
+      },
+      "received": {
+        "label": "horn tonic close",
+        "notes": [
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.5,
+            "instrument": "french-horn"
+          },
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0.03,
+            "duration": 0.52,
+            "instrument": "timpani"
+          }
+        ]
+      }
+    },
+    "getblocktxn": {
+      "sent": {
+        "label": "horn request cadence",
+        "notes": [
+          {
+            "degree": 1,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.36,
+            "instrument": "french-horn"
+          },
+          {
+            "degree": 4,
+            "octave": -1,
+            "delay": 0.1,
+            "duration": 0.4,
+            "instrument": "french-horn"
+          }
+        ]
+      },
+      "received": {
+        "label": "horn answer cadence",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.36,
+            "instrument": "french-horn"
+          },
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0.12,
+            "duration": 0.5,
+            "instrument": "french-horn"
+          },
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0.04,
+            "duration": 0.5,
+            "instrument": "timpani"
+          }
+        ]
+      }
+    },
+    "sendheaders": {
+      "sent": {
+        "label": "violin warm sustain",
+        "notes": [
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.58,
+            "instrument": "violin"
+          }
+        ]
+      },
+      "received": {
+        "label": "viola warm resolution",
+        "notes": [
+          {
+            "degree": 2,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.5,
+            "instrument": "viola"
+          },
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0.16,
+            "duration": 0.55,
+            "instrument": "viola"
+          }
+        ]
+      }
+    },
+    "feefilter": {
+      "sent": {
+        "label": "flute fee neighbor",
+        "notes": [
+          {
+            "degree": 6,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.22,
+            "instrument": "flute"
+          },
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0.1,
+            "duration": 0.22,
+            "instrument": "flute"
+          }
+        ]
+      },
+      "received": {
+        "label": "flute fee resolution",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.2,
+            "instrument": "flute"
+          },
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0.1,
+            "duration": 0.26,
+            "instrument": "flute"
+          }
+        ]
+      }
+    },
+    "sendcmpct": {
+      "sent": {
+        "label": "horn compact-mode fifth",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.38,
+            "instrument": "french-horn"
+          }
+        ]
+      },
+      "received": {
+        "label": "horn compact-mode tonic",
+        "notes": [
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.42,
+            "instrument": "french-horn"
+          }
+        ]
+      }
+    },
+    "notfound": {
+      "sent": {
+        "label": "pizzicato descending miss",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.16,
+            "instrument": "violin-pizz"
+          },
+          {
+            "degree": 1,
+            "octave": 0,
+            "delay": 0.09,
+            "duration": 0.18,
+            "instrument": "violin-pizz"
+          }
+        ]
+      },
+      "received": {
+        "label": "pizzicato miss to tonic",
+        "notes": [
+          {
+            "degree": 1,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.16,
+            "instrument": "violin-pizz"
+          },
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0.1,
+            "duration": 0.22,
+            "instrument": "violin-pizz"
+          }
+        ]
+      }
+    },
+    "getaddr": {
+      "sent": {
+        "label": "clarinet address question",
+        "notes": [
+          {
+            "degree": 3,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.14,
+            "instrument": "clarinet"
+          },
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0.1,
+            "duration": 0.16,
+            "instrument": "clarinet"
+          }
+        ]
+      },
+      "received": {
+        "label": "clarinet address answer",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.14,
+            "instrument": "clarinet"
+          },
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0.1,
+            "duration": 0.18,
+            "instrument": "clarinet"
+          }
+        ]
+      }
+    },
+    "mempool": {
+      "sent": {
+        "label": "flute lively figure",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.2,
+            "instrument": "flute"
+          },
+          {
+            "degree": 5,
+            "octave": 0,
+            "delay": 0.09,
+            "duration": 0.18,
+            "instrument": "flute"
+          },
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0.18,
+            "duration": 0.2,
+            "instrument": "flute"
+          }
+        ]
+      },
+      "received": {
+        "label": "flute answering figure",
+        "notes": [
+          {
+            "degree": 5,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.18,
+            "instrument": "flute"
+          },
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0.09,
+            "duration": 0.18,
+            "instrument": "flute"
+          },
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0.18,
+            "duration": 0.24,
+            "instrument": "flute"
+          }
+        ]
+      }
+    },
+    "reject": {
+      "sent": {
+        "label": "cello low minor-third cue",
+        "notes": [
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.34,
+            "instrument": "cello"
+          },
+          {
+            "degree": 2,
+            "octave": -1,
+            "delay": 0.12,
+            "duration": 0.34,
+            "instrument": "cello"
+          }
+        ]
+      },
+      "received": {
+        "label": "cello reject resolution",
+        "notes": [
+          {
+            "degree": 2,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.3,
+            "instrument": "cello"
+          },
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0.12,
+            "duration": 0.4,
+            "instrument": "cello"
+          }
+        ]
+      }
+    },
+    "wtxidrelay": {
+      "sent": {
+        "label": "violin and harp relay",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": 0,
+            "delay": 0,
+            "duration": 0.28,
+            "instrument": "violin"
+          },
+          {
+            "degree": 0,
+            "octave": 1,
+            "delay": 0.08,
+            "duration": 0.24,
+            "instrument": "harp"
+          }
+        ]
+      },
+      "received": {
+        "label": "harp and violin relay close",
+        "notes": [
+          {
+            "degree": 0,
+            "octave": 1,
+            "delay": 0,
+            "duration": 0.24,
+            "instrument": "harp"
+          },
+          {
+            "degree": 0,
+            "octave": 0,
+            "delay": 0.1,
+            "duration": 0.32,
+            "instrument": "violin"
+          }
+        ]
+      }
+    },
+    "sendaddrv2": {
+      "sent": {
+        "label": "viola v2 address cue",
+        "notes": [
+          {
+            "degree": 5,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.36,
+            "instrument": "viola"
+          },
+          {
+            "degree": 4,
+            "octave": -1,
+            "delay": 0.12,
+            "duration": 0.34,
+            "instrument": "viola"
+          }
+        ]
+      },
+      "received": {
+        "label": "viola v2 address close",
+        "notes": [
+          {
+            "degree": 4,
+            "octave": -1,
+            "delay": 0,
+            "duration": 0.32,
+            "instrument": "viola"
+          },
+          {
+            "degree": 0,
+            "octave": -1,
+            "delay": 0.12,
+            "duration": 0.4,
+            "instrument": "viola"
+          }
+        ]
+      }
+    }
+  }
+}
