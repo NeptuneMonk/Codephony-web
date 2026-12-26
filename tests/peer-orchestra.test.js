@@ -12,7 +12,8 @@ import {
   NIBBLE_MIDI, BASS_BEACON, createVoiceSlotMap, bassLoopGate, nextBeaconIndex,
   decodeChainBeaconSteps, crc4Nibble, payloadAlphabetForVoice, encodePayloadHex,
   decodePayloadNotes, deriveSyncFramesUrl, validateSyncFrames, createPayloadQueue,
-  enqueuePayloadFrame, dequeuePayloadNotes, formatPayloadReadout, planChainBassGroove
+  enqueuePayloadFrame, dequeuePayloadNotes, formatPayloadReadout, planChainBassGroove,
+  planPayloadNibble, PAYLOAD_QUEUE_CAP, payloadQueueSize
 } from '../peer-orchestra-audio.js';
 
 const ROOT=new URL('..', import.meta.url).pathname;
@@ -316,6 +317,10 @@ test('sync-frames URL derivation, validation, and idle payload silence', ()=>{
   );
   assert.equal(deriveSyncFramesUrl('https://observer.example/feed', 1), null);
   assert.equal(deriveSyncFramesUrl('http://observer.example/peers', 1), null);
+  assert.equal(
+    deriveSyncFramesUrl('https://user:secret@observer.example/peers', 7),
+    'https://observer.example/sync-frames?after=7'
+  );
   const snapshot=validateSyncFrames({
     chain:'elektron-mainnet',
     magic:'e1ec7a6e',
@@ -323,6 +328,14 @@ test('sync-frames URL derivation, validation, and idle payload silence', ()=>{
     frames:[{seq:41,peer_id:1,direction:'recv',msg_type:'headers',payload_hex:'00000020',byte_len:4,ts:1798318000}]
   });
   assert.equal(snapshot.frames[0].payload_hex, '00000020');
+  assert.equal(validateSyncFrames({
+    chain:'elektron-mainnet', magic:'e1ec7a6e', seq:2,
+    frames:[{seq:2,peer_id:1,direction:'send',msg_type:'tx',payload_hex:'aabb',byte_len:2,ts:1}]
+  }).frames[0].direction, 'send');
+  assert.equal(validateSyncFrames({
+    chain:'elektron-mainnet', magic:'e1ec7a6e', seq:3,
+    frames:[{seq:3,peer_id:1,direction:'sent',msg_type:'inv',payload_hex:'ccdd',byte_len:2,ts:1}]
+  }).frames[0].direction, 'sent');
   assert.throws(()=>validateSyncFrames({chain:'elektron-mainnet',magic:'e1ec7a6e',seq:1,frames:[],addr:'nope'}));
   const idle=planOrchestraBurst([], {peerIds:[1,2]});
   assert.equal(idle.peerPlans.length, 0);
@@ -334,6 +347,84 @@ test('sync-frames URL derivation, validation, and idle payload silence', ()=>{
   const played=dequeuePayloadNotes(queue);
   assert.equal(played.silent, false);
   assert.match(formatPayloadReadout(played.active), /Peer #1 · Viola · headers · 4 B · 00000020 · nibble 1\/8/);
+});
+
+function drainQueuedPayload(queue, voice){
+  const notes=[];
+  const hex=[];
+  let startMarker=null;
+  while(payloadQueueSize(queue)>0){
+    const items=queue.byPeer.get(voice.peerId)||[];
+    const item=items[0];
+    if(item?.nibbleIndex===0){
+      startMarker=planPayloadNibble(item.frame, voice, 0);
+    }
+    const played=dequeuePayloadNotes(queue);
+    notes.push(...played.notes);
+    hex.push(...played.plans.map(plan=>plan.hex));
+  }
+  return {notes, hex:hex.join(''), startMarker};
+}
+
+test('payload queue keeps intact 80-byte headers and 256-byte tx frames for round-trip decode', ()=>{
+  assert.equal(PAYLOAD_QUEUE_CAP>=2048, true);
+  const voice=assignPeerVoices([1])[0];
+  const headersHex=('00000020'+'a1b2c3d4'.repeat(19)).slice(0,160);
+  const txHex=('f00dcafe'+'0123456789abcdef'.repeat(32)).slice(0,512);
+  assert.equal(headersHex.length, 160);
+  assert.equal(txHex.length, 512);
+
+  const headersFrame={seq:41,peer_id:1,direction:'recv',msg_type:'headers',payload_hex:headersHex,byte_len:80,ts:1798318000};
+  const txFrame={seq:42,peer_id:1,direction:'send',msg_type:'tx',payload_hex:txHex,byte_len:256,ts:1798318001};
+
+  const headersQueue=createPayloadQueue();
+  enqueuePayloadFrame(headersQueue, headersFrame, voice);
+  const queuedHeaders=headersQueue.byPeer.get(1);
+  assert.equal(queuedHeaders.length, 160);
+  assert.equal(queuedHeaders[0].nibbleIndex, 0);
+  assert.equal(queuedHeaders[0].symbol.hex, headersHex[0]);
+  const headersPlayed=drainQueuedPayload(headersQueue, voice);
+  assert.equal(headersPlayed.startMarker.nibbleIndex, 0);
+  assert.equal(headersPlayed.startMarker.accent, true);
+  assert.equal(headersPlayed.hex, headersHex);
+  assert.equal(decodePayloadNotes(headersPlayed.notes, voice), headersHex);
+
+  const txQueue=createPayloadQueue();
+  enqueuePayloadFrame(txQueue, txFrame, voice);
+  const queuedTx=txQueue.byPeer.get(1);
+  assert.equal(queuedTx.length, 512);
+  assert.equal(queuedTx[0].nibbleIndex, 0);
+  assert.equal(queuedTx[0].symbol.hex, txHex[0]);
+  const txPlayed=drainQueuedPayload(txQueue, voice);
+  assert.equal(txPlayed.startMarker.nibbleIndex, 0);
+  assert.equal(txPlayed.startMarker.accent, true);
+  assert.equal(txPlayed.hex, txHex);
+  assert.equal(decodePayloadNotes(txPlayed.notes, voice), txHex);
+});
+
+test('payload queue overflow drops oldest whole frames and never truncates a valid frame', ()=>{
+  const voice=assignPeerVoices([1])[0];
+  const queue=createPayloadQueue();
+  const frames=[];
+  for(let i=0;i<5;i++){
+    const payload=('ab'.repeat(256));
+    const frame={seq:i+1,peer_id:1,direction:'recv',msg_type:'tx',payload_hex:payload,byte_len:256,ts:1798318000+i};
+    frames.push(frame);
+    enqueuePayloadFrame(queue, frame, voice);
+  }
+  const queued=queue.byPeer.get(1);
+  assert.ok(queued.length<=PAYLOAD_QUEUE_CAP);
+  const seqs=[...new Set(queued.map(item=>item.frame.seq))];
+  assert.deepEqual(seqs, [2,3,4,5]);
+  for(const seq of seqs){
+    const nibbles=queued.filter(item=>item.frame.seq===seq);
+    assert.equal(nibbles.length, 512);
+    assert.equal(nibbles[0].nibbleIndex, 0);
+  }
+  const lone=createPayloadQueue();
+  enqueuePayloadFrame(lone, frames[0], voice);
+  assert.equal(lone.byPeer.get(1).length, 512);
+  assert.equal(lone.byPeer.get(1)[0].nibbleIndex, 0);
 });
 
 test('repository text never references Philharmonia samples', ()=>{

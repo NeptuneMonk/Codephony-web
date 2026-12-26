@@ -1195,7 +1195,9 @@
       "tx"
     ],
     "pace": "16th notes locked to the 100 BPM bass pulse",
-    "queueCap": 128,
+    "queueCap": 2048,
+    "maxFrameNibbles": 512,
+    "overflowRule": "When the per-peer queue exceeds the cap, drop oldest whole frames by frame seq. Never truncate a single valid frame.",
     "silenceRule": "Peer voices schedule zero notes unless real /sync-frames payloads or /peers byte deltas exist.",
     "decodeHint": "A listener identifies the peer instrument, reads each 16th-note symbol through that voice alphabet, and concatenates nibbles back into payload_hex."
   },

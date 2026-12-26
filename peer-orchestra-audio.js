@@ -28,7 +28,8 @@ export const BASS_CYCLE_SEC=BASS_CYCLE_BEATS*BASS_BEAT_SEC;
 export const BASS_DORIAN_MIDI=[45,47,48,50,52,53,55,57];
 export const NIBBLE_MIDI=BASS_DORIAN_MIDI.concat(BASS_DORIAN_MIDI);
 export const PAYLOAD_MSG_TYPES=['headers','inv','block','tx'];
-export const PAYLOAD_QUEUE_CAP=128;
+export const PAYLOAD_QUEUE_CAP=2048;
+export const PAYLOAD_MAX_FRAME_NIBBLES=512;
 export const PAYLOAD_STEP_SEC=BASS_BEAT_SEC/4;
 export const SYNC_FRAME_HEX_MAX=4096;
 
@@ -668,6 +669,8 @@ export function deriveSyncFramesUrl(peersUrl,afterSeq=0){
   const path=url.pathname.replace(/\/+$/,'');
   if(!path.endsWith('/peers'))return null;
   url.pathname=path.replace(/\/peers$/,'/sync-frames');
+  url.username='';
+  url.password='';
   url.search='';
   url.hash='';
   url.searchParams.set('after',String(Math.max(0,Number(afterSeq)||0)));
@@ -693,7 +696,7 @@ export function validateSyncFrames(payload){
     }
     if(!Number.isSafeInteger(frame.seq)||frame.seq<0)throw Error('frame seq must be a non-negative integer');
     if(!Number.isSafeInteger(frame.peer_id)||frame.peer_id<0)throw Error('frame peer_id must be a non-negative integer');
-    if(frame.direction!=='recv'&&frame.direction!=='sent')throw Error('frame direction must be recv or sent');
+    if(frame.direction!=='recv'&&frame.direction!=='sent'&&frame.direction!=='send')throw Error('frame direction must be recv, sent, or send');
     if(!PAYLOAD_MSG_TYPES.includes(frame.msg_type))throw Error('frame msg_type is not in the allowlist');
     const payloadHex=String(frame.payload_hex||'').trim().toLowerCase();
     if(!/^[0-9a-f]+$/.test(payloadHex)||payloadHex.length%2!==0||payloadHex.length>SYNC_FRAME_HEX_MAX){
@@ -731,9 +734,20 @@ export function enqueuePayloadFrame(queue,frame,voice){
     nibbleCount:symbols.length,
     symbol
   }));
-  const next=current.concat(incoming);
-  queue.byPeer.set(frame.peer_id,next.slice(-PAYLOAD_QUEUE_CAP));
+  const next=trimPayloadQueue(current.concat(incoming));
+  queue.byPeer.set(frame.peer_id,next);
   return queue;
+}
+
+function trimPayloadQueue(items){
+  let next=items;
+  while(next.length>PAYLOAD_QUEUE_CAP){
+    const oldestSeq=next[0]?.frame?.seq;
+    const remaining=next.filter(item=>item.frame?.seq!==oldestSeq);
+    if(!remaining.length)break;
+    next=remaining;
+  }
+  return next;
 }
 
 export function dequeuePayloadNotes(queue){
@@ -867,6 +881,8 @@ export function codebookDocument(){
       frameStartAccent:PAYLOAD_MSG_TYPES,
       pace:'16th notes locked to the 100 BPM bass pulse',
       queueCap:PAYLOAD_QUEUE_CAP,
+      maxFrameNibbles:PAYLOAD_MAX_FRAME_NIBBLES,
+      overflowRule:'When the per-peer queue exceeds the cap, drop oldest whole frames by frame seq. Never truncate a single valid frame.',
       silenceRule:'Peer voices schedule zero notes unless real /sync-frames payloads or /peers byte deltas exist.',
       decodeHint:'A listener identifies the peer instrument, reads each 16th-note symbol through that voice alphabet, and concatenates nibbles back into payload_hex.'
     },
