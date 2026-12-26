@@ -191,16 +191,14 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     return {nodes:[src,gain,pan],ended:src};
   }
 
-  function play(event,delay=0){
+  function playNotes(notes,delay=0){
     if(!ctx||ctx.state!=='running'||muted)return false;
-    if(voices>=voiceCap)return false;
-    const plan=planEvent(event);
-    if(plan.silent||!plan.notes.length)return false;
+    if(!notes?.length)return false;
     const t=ctx.currentTime+Math.max(0,delay);
     const pending=[];
-    let remaining=plan.notes.length;
+    let remaining=notes.length;
     voices++;
-    for(const note of plan.notes){
+    for(const note of notes){
       const when=t+note.delay;
       const buffer=samples.get(note.instrument);
       const played=buffer?playSampleNote(note,when,buffer):playSynthNote(note,when);
@@ -213,19 +211,33 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
     return true;
   }
 
+  function play(event,delay=0,voice=null){
+    if(voices>=voiceCap)return false;
+    const plan=planEvent(event,voice);
+    if(plan.silent||!plan.notes.length)return false;
+    return playNotes(plan.notes,delay);
+  }
+
   function playBurst(plan){
-    let scheduled=0,dropped=0;
+    let scheduled=0,dropped=0,bassScheduled=0;
     const state=getState();
-    for(let i=0;i<plan.events.length;i++){
-      if(play(plan.events[i],i*plan.spacing))scheduled++;
+    if(plan?.silent||!plan?.peerPlans){
+      return {scheduled:0,dropped:0,bassScheduled:0,truncated:Boolean(plan?.truncated),omitted:plan?.omitted||0,reason:plan?.silent?'silent':'empty',sampleState:state.sampleState,scheduledNotes:0};
+    }
+    for(let i=0;i<plan.peerPlans.length;i++){
+      if(voices>=voiceCap){dropped++;continue;}
+      if(playNotes(plan.peerPlans[i].notes,i*plan.spacing))scheduled++;
       else dropped++;
+    }
+    if(!plan.bass?.silent&&plan.bass?.notes?.length){
+      if(playNotes(plan.bass.notes,0))bassScheduled=plan.bass.notes.length;
     }
     let reason='played';
     if(plan.truncated)reason='capped';
     else if(state.muted)reason='muted';
     else if(state.contextState!=='running')reason='audio-not-running';
     else if(dropped)reason='voice-cap';
-    return {scheduled,dropped,truncated:plan.truncated,omitted:plan.omitted,reason,sampleState:state.sampleState};
+    return {scheduled,dropped,bassScheduled,truncated:plan.truncated,omitted:plan.omitted,reason,sampleState:state.sampleState,scheduledNotes:plan.scheduledNoteCount||0};
   }
 
   function onStateChange(fn){
@@ -238,10 +250,12 @@ export function createPeerAudio({voiceCap=DEFAULT_VOICE_CAP}={}){
 
 export function playbackSummary(plan,audioResult){
   const parts=[`${audioResult.scheduled} played`];
+  if(audioResult.bassScheduled)parts.push(`bass ${plan.bass?.name||'beacon'}`);
   if(plan.truncated)parts.push(`burst capped, ${plan.omitted} omitted`);
   else if(audioResult.reason==='muted')parts.push('muted');
   else if(audioResult.reason==='audio-not-running')parts.push('enable sound to hear notes');
   else if(audioResult.reason==='voice-cap')parts.push(`${audioResult.dropped} dropped at voice cap`);
+  else if(audioResult.reason==='silent')parts.push('silent');
   if(audioResult.sampleState==='loading'||audioResult.sampleState==='idle')parts.push('samples loading, synth fallback');
   else if(audioResult.sampleState==='fallback')parts.push('synth fallback');
   return parts.join(', ');

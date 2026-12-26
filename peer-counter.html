@@ -26,32 +26,38 @@
       <button id="resume-audio" type="button" hidden>Tap to resume audio</button>
     </div>
     <p id="status" role="status">Waiting for baseline.</p>
+    <section class="beacon-readout" id="beacon-panel" aria-live="polite">
+      <h2>Chain-ID Bass Beacon</h2>
+      <p id="beacon-chain">Elektron Mainnet · e1ec7a6e</p>
+      <p id="beacon-step">Silent</p>
+    </section>
     <details class="listening-key">
       <summary>Listening Key</summary>
-      <p>Sound plays only when a real peer counter increases. Silence means no new measured activity. Pitches stay in D Dorian. Each peer id maps to a stereo lane and register. Sent events call; received events answer and resolve toward D.</p>
-      <h3>Peer lanes</h3>
+      <p>Sound plays only when a real peer counter increases. Silence means no new measured activity. Each connected peer keeps one distinct CC0 instrument in the mid/upper register. The contrabass is reserved for the Chain-ID bass line and stays silent unless real byte deltas arrive.</p>
+      <h3>Peer voices</h3>
       <ul>
-        <li>Slot 0 · cello · low · far left</li>
-        <li>Slot 1 · contrabass · low · left</li>
-        <li>Slot 2 · viola · mid-low · left-center</li>
-        <li>Slot 3 · french horn · mid-low · near center</li>
-        <li>Slot 4 · clarinet · mid · center</li>
-        <li>Slot 5 · violin · mid-high · right-center</li>
-        <li>Slot 6 · violin pizzicato · mid-high · right</li>
-        <li>Slot 7 · flute · high · far right</li>
-        <li>Slot 8 · harp · high · far right</li>
+        <li>Slot 0 · viola · mid · far left</li>
+        <li>Slot 1 · violin · mid · left</li>
+        <li>Slot 2 · harp · mid · left-center</li>
+        <li>Slot 3 · trumpet · mid · near center</li>
+        <li>Slot 4 · oboe · mid-high · right-center</li>
+        <li>Slot 5 · clarinet · mid-high · right</li>
+        <li>Slot 6 · flute · high · far right</li>
+        <li>Slot 7 · piccolo · high · far right</li>
       </ul>
+      <h3>Chain-ID bass</h3>
+      <p>Contrabass plays a D Dorian cycle from the 4-byte network magic. Step 0 is a D1–D2 sync marker. Steps 1–8 map each magic nibble to a bass pitch. Elektron mainnet magic is e1ec7a6e. The cycle advances only on real traffic.</p>
       <h3>Message motifs</h3>
       <ul>
-        <li><strong>ping / pong</strong> — harp or pizzicato call-and-response. Sent: open fifth. Received: tonic resolution.</li>
-        <li><strong>inv / getdata</strong> — clarinet staccato. Sent rises; received answers downward.</li>
-        <li><strong>headers / getheaders / sendheaders</strong> — warm sustained strings.</li>
-        <li><strong>block / cmpctblock / blocktxn / getblocktxn</strong> — french horn with timpani tonic cadence.</li>
-        <li><strong>tx / mempool</strong> — lively pizzicato or flute figures.</li>
-        <li><strong>version / verack</strong> — cello handshake, then viola acknowledge.</li>
-        <li><strong>addr / addrv2 / getaddr / sendaddrv2</strong> — harp or clarinet address cues.</li>
-        <li><strong>feefilter / sendcmpct / wtxidrelay</strong> — flute neighbor, horn compact-mode, violin-harp relay.</li>
-        <li><strong>notfound / reject</strong> — descending pizzicato, or low cello minor-third cue resolving home.</li>
+        <li><strong>ping / pong</strong> — open-fifth call, tonic answer.</li>
+        <li><strong>inv / getdata</strong> — rising request, falling answer.</li>
+        <li><strong>headers / getheaders / sendheaders</strong> — sustained figures on the peer instrument.</li>
+        <li><strong>block / cmpctblock / blocktxn / getblocktxn</strong> — tonic cadence figures.</li>
+        <li><strong>tx / mempool</strong> — short rising or falling figures.</li>
+        <li><strong>version / verack</strong> — handshake tonic, then acknowledge.</li>
+        <li><strong>addr / addrv2 / getaddr / sendaddrv2</strong> — address cues.</li>
+        <li><strong>feefilter / sendcmpct / wtxidrelay</strong> — neighbor, compact-mode, and relay figures.</li>
+        <li><strong>notfound / reject</strong> — descending miss or minor-third cue resolving home.</li>
       </ul>
       <p>Louder notes mean a larger byte increase. The machine-readable map is <a href="samples/vsco2-cc0/acoustic-codebook.json">acoustic-codebook.json</a>. Samples are CC0 VSCO 2 CE recordings; see <a href="samples/vsco2-cc0/LICENSE.md">sample license</a>.</p>
     </details>
@@ -62,6 +68,11 @@
       <textarea id="snapshot" rows="10" style="width:100%;box-sizing:border-box" spellcheck="false"></textarea>
       <button id="process" type="button">Process snapshot</button>
       <p>First snapshot is silent. Paste a newer snapshot to hear changes in cumulative message-byte counters. These are not individual message counts or verified request-response pairs.</p>
+    </section>
+    <section class="panel" id="peers-panel">
+      <h2>Connected peers</h2>
+      <p id="peer-roster-empty">No peers yet.</p>
+      <ul id="peer-roster" class="peer-roster"></ul>
     </section>
     <section class="panel">
       <h2>Observed changes</h2>

@@ -41,7 +41,7 @@ test('repository contains only CC0 VSCO2 mp3 samples and no Philharmonia sample 
       }
     }
   }
-  assert.equal(allowedAudio.size>=10, true);
+  assert.equal(allowedAudio.size>=9, true);
 });
 
 test('public JS does not embed credentials or raw IPv4 addresses', ()=>{

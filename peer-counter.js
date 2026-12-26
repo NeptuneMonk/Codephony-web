@@ -1,11 +1,18 @@
-import {compare,validateFeed,planBurst} from './peer-counter-engine.js';
+import {compare,validateFeed} from './peer-counter-engine.js';
 import {createPeerAudio,bindAudioControls,playbackSummary} from './peer-audio.js';
+import {
+  assignPeerVoices,planOrchestraBurst,CHAINS,ELEKTRON_MAGIC
+} from './peer-orchestra-audio.js';
 
 const input=document.querySelector('#snapshot');
 const status=document.querySelector('#status');
 const summary=document.querySelector('#summary');
 const eventsEl=document.querySelector('#events');
 const truncation=document.querySelector('#truncation');
+const rosterEl=document.querySelector('#peer-roster');
+const rosterEmpty=document.querySelector('#peer-roster-empty');
+const beaconChain=document.querySelector('#beacon-chain');
+const beaconStep=document.querySelector('#beacon-step');
 const audio=createPeerAudio();
 bindAudioControls({
   audio,
@@ -16,6 +23,51 @@ bindAudioControls({
   statusEl:status
 });
 let previous=null;
+let beaconIndex=0;
+let lastActivity=new Map();
+
+function renderBeacon(plan=null){
+  beaconChain.textContent=`${CHAINS.elektron.name} · ${ELEKTRON_MAGIC}`;
+  if(plan&&!plan.silent&&plan.bass&&!plan.bass.silent){
+    beaconStep.textContent=`Step ${plan.bass.step+1}/${plan.bass.cycleLength} · ${plan.bass.label} · ${plan.bass.name}`;
+    beaconStep.dataset.state='playing';
+  }else{
+    beaconStep.textContent='Silent';
+    beaconStep.dataset.state='silent';
+  }
+}
+
+function renderRoster(rows=[],events=[]){
+  const voices=assignPeerVoices(rows.map(row=>row.id));
+  const voiceByPeer=new Map(voices.map(voice=>[voice.peerId,voice]));
+  for(const event of events){
+    lastActivity.set(event.id,`${event.direction} ${event.type} (+${event.bytes} B)`);
+  }
+  rosterEl.replaceChildren();
+  if(!rows.length){
+    rosterEmpty.hidden=false;
+    return;
+  }
+  rosterEmpty.hidden=true;
+  for(const row of rows){
+    const voice=voiceByPeer.get(row.id);
+    const li=document.createElement('li');
+    li.className='peer-card';
+    const title=document.createElement('strong');
+    title.textContent=`Peer ${row.id}`;
+    const badgeEl=document.createElement('span');
+    badgeEl.className='instrument-badge';
+    badgeEl.textContent=voice?voice.instrument:'unassigned';
+    const meta=document.createElement('span');
+    meta.className='peer-meta';
+    meta.textContent=voice?`${voice.register} · pan ${voice.pan.toFixed(2)}`:'beyond 8-voice limit';
+    const activity=document.createElement('span');
+    activity.className='peer-activity';
+    activity.textContent=lastActivity.get(row.id)||'Listening';
+    li.append(title,badgeEl,meta,activity);
+    rosterEl.append(li);
+  }
+}
 
 document.querySelector('#audio').addEventListener('click',async()=>{
   try{
@@ -28,11 +80,15 @@ document.querySelector('#audio').addEventListener('click',async()=>{
 
 document.querySelector('#reset').addEventListener('click',()=>{
   previous=null;
+  beaconIndex=0;
+  lastActivity=new Map();
   input.value='';
   eventsEl.replaceChildren();
   summary.textContent='No peers yet.';
   truncation.hidden=true;
   status.textContent='Waiting for baseline.';
+  renderRoster([]);
+  renderBeacon(null);
 });
 
 document.querySelector('#process').addEventListener('click',()=>{
@@ -43,11 +99,16 @@ document.querySelector('#process').addEventListener('click',()=>{
     previous=current;
     input.value='';
     summary.textContent=`${result.active} negotiated / ${result.total} peer entries. Addresses hidden.`;
-    const plan=planBurst(result.events);
+    const plan=planOrchestraBurst(result.events,{
+      peerIds:current.map(row=>row.id),
+      magic:ELEKTRON_MAGIC,
+      beaconStep:beaconIndex
+    });
     eventsEl.replaceChildren();
     plan.events.forEach(e=>{
+      const voice=plan.voices.find(item=>item.peerId===e.id);
       const li=document.createElement('li');
-      li.textContent=`Peer ${e.id}: ${e.direction} ${e.type} (+${e.bytes} bytes)`;
+      li.textContent=`Peer ${e.id}${voice?` · ${voice.instrument}`:''}: ${e.direction} ${e.type} (+${e.bytes} bytes)`;
       eventsEl.append(li);
     });
     if(plan.truncated){
@@ -57,17 +118,26 @@ document.querySelector('#process').addEventListener('click',()=>{
       truncation.hidden=true;
       truncation.textContent='';
     }
+    renderRoster(current,result.baseline?[]:result.events);
     if(result.baseline){
       status.textContent='Silent baseline captured. Paste a newer snapshot to hear changes.';
+      renderBeacon(null);
     }else if(result.events.length){
       const audioResult=audio.playBurst(plan);
+      beaconIndex=plan.nextBeaconStep;
+      renderBeacon(plan);
       status.textContent=`${result.events.length} observed counter increases (${playbackSummary(plan,audioResult)}).`;
     }else if(result.resets){
       status.textContent=`${result.resets} peer counter reset${result.resets===1?'':'s'} re-baselined silently.`;
+      renderBeacon(null);
     }else{
       status.textContent='Baseline updated. No comparable activity.';
+      renderBeacon(null);
     }
   }catch(e){
     status.textContent='Invalid snapshot: '+e.message;
   }
 });
+
+renderRoster([]);
+renderBeacon(null);
