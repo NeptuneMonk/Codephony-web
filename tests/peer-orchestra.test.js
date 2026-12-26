@@ -715,6 +715,69 @@ test('striped overflow drops oldest whole frames by frameSeq without mid-frame t
   }
 });
 
+test('mid-playback striped overflow preserves remaining beats of the in-flight headers frame', ()=>{
+  const queue=createPayloadQueue();
+  const headersHex=('00000020'+'a1b2c3d4'.repeat(19)).slice(0,160);
+  assert.equal(headersHex.length, 160);
+  for(let i=0;i<18;i++){
+    enqueuePayloadFrame(queue, {seq:i+1,peer_id:1,direction:'recv',msg_type:'headers',payload_hex:headersHex,byte_len:80,ts:1798318000+i});
+  }
+  assert.equal(queue.beats.length, 252);
+  const playedBeats=[];
+  for(let i=0;i<3;i++){
+    const played=dequeuePayloadNotes(queue);
+    assert.equal(played.silent, false);
+    assert.equal(played.beat.frame.seq, 1);
+    assert.equal(played.beat.beatIndex, i);
+    playedBeats.push(played.beat.lanes);
+  }
+  assert.equal(queue.beats[0].frame.seq, 1);
+  assert.equal(queue.beats[0].beatIndex, 3);
+  enqueuePayloadFrame(queue, {seq:19,peer_id:1,direction:'recv',msg_type:'headers',payload_hex:headersHex,byte_len:80,ts:1798318018});
+  assert.ok(queue.beats.length<=STRIPED_BEAT_QUEUE_CAP);
+  const remainingFrame1=queue.beats.filter(item=>item.frame.seq===1);
+  assert.equal(remainingFrame1.length, 11);
+  assert.deepEqual(remainingFrame1.map(item=>item.beatIndex), [3,4,5,6,7,8,9,10,11,12,13]);
+  assert.equal(queue.beats.some(item=>item.frame.seq===2), false);
+  assert.equal(queue.beats.some(item=>item.frame.seq===19), true);
+  const decoded=decodeStripedBeatsToPayload(
+    playedBeats.concat(remainingFrame1.map(item=>item.lanes)),
+    160
+  );
+  assert.equal(decoded, headersHex);
+});
+
+test('mid-playback striped overflow lets an in-flight tx frame finish all 43 beats', ()=>{
+  const queue=createPayloadQueue();
+  const txHex=('f00dcafe'+'0123456789abcdef'.repeat(32)).slice(0,512);
+  assert.equal(txHex.length, 512);
+  for(let i=0;i<5;i++){
+    enqueuePayloadFrame(queue, {seq:i+1,peer_id:1,direction:'send',msg_type:'tx',payload_hex:txHex,byte_len:256,ts:1798318000+i});
+  }
+  assert.equal(queue.beats.length, 215);
+  const playedBeats=[];
+  for(let i=0;i<10;i++){
+    const played=dequeuePayloadNotes(queue);
+    assert.equal(played.silent, false);
+    assert.equal(played.beat.frame.seq, 1);
+    assert.equal(played.beat.beatIndex, i);
+    playedBeats.push(played.beat.lanes);
+  }
+  assert.equal(queue.beats[0].frame.seq, 1);
+  assert.equal(queue.beats[0].beatIndex, 10);
+  enqueuePayloadFrame(queue, {seq:6,peer_id:1,direction:'send',msg_type:'tx',payload_hex:txHex,byte_len:256,ts:1798318005});
+  enqueuePayloadFrame(queue, {seq:7,peer_id:1,direction:'send',msg_type:'tx',payload_hex:txHex,byte_len:256,ts:1798318006});
+  assert.ok(queue.beats.length<=STRIPED_BEAT_QUEUE_CAP);
+  const remainingFrame1=queue.beats.filter(item=>item.frame.seq===1);
+  assert.equal(remainingFrame1.length, 33);
+  assert.equal(remainingFrame1[0].beatIndex, 10);
+  assert.equal(remainingFrame1.at(-1).beatIndex, 42);
+  assert.equal(queue.beats.some(item=>item.frame.seq===2), false);
+  const finished=playedBeats.concat(remainingFrame1.map(item=>item.lanes));
+  assert.equal(finished.length, 43);
+  assert.equal(decodeStripedBeatsToPayload(finished, 512), txHex);
+});
+
 test('every striped lane pitch stays inside the instrument octave and harp duration stays safe', ()=>{
   const hex=('00000020'+'ffeeddcc'.repeat(20)).slice(0,160);
   const beats=encodePayloadToStripedBeats(hex);
