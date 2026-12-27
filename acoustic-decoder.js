@@ -111,7 +111,7 @@ function inferPayloadHex(symbols){
       if(best==null||hex.length<best.length)best=hex;
     }
   }
-  return best??bitsToPayloadHex(bits);
+  return best;
 }
 
 function mixToMono(input){
@@ -188,6 +188,7 @@ export function createAcousticDecoder({
   let silenceSec=0;
   let cycleVotes=[];
   let lockedMagic=null;
+  let lockedAtSec=null;
   let orchestraPhase=null;
   let orchestraEnsemble=null;
   let decodedBeatKeys=new Set();
@@ -196,6 +197,9 @@ export function createAcousticDecoder({
   let lastOrchestraActiveSec=-1;
   let lastBassActiveSec=-1;
   let hopIndex=0;
+  let hpX=0;
+  let hpY=0;
+  let frameRejected=false;
 
   function emit(event){
     state.log.push(event);
@@ -237,6 +241,7 @@ export function createAcousticDecoder({
     silenceSec=0;
     cycleVotes=[];
     lockedMagic=null;
+    lockedAtSec=null;
     orchestraPhase=null;
     orchestraEnsemble=null;
     decodedBeatKeys=new Set();
@@ -245,6 +250,9 @@ export function createAcousticDecoder({
     lastOrchestraActiveSec=-1;
     lastBassActiveSec=-1;
     hopIndex=0;
+    hpX=0;
+    hpY=0;
+    frameRejected=false;
     emit({type:'reset',t:0});
   }
 
@@ -281,11 +289,14 @@ export function createAcousticDecoder({
     if(!view)return null;
     const funds=midis.map(midi=>{
       const hz=midiToHz(midi);
-      let best=0;
-      for(const cents of [-18,-9,0,9,18]){
-        best=Math.max(best,goertzelPower(buffer,view.start,view.length,rate,hz*Math.pow(2,cents/1200)));
+      let onPitch=0;
+      for(const cents of [-12,0,12]){
+        onPitch=Math.max(onPitch,goertzelPower(buffer,view.start,view.length,rate,hz*Math.pow(2,cents/1200)));
       }
-      return best;
+      const low=goertzelPower(buffer,view.start,view.length,rate,hz*Math.pow(2,-50/1200));
+      const high=goertzelPower(buffer,view.start,view.length,rate,hz*Math.pow(2,50/1200));
+      if(Math.max(low,high)>onPitch*1.08)return 0;
+      return onPitch;
     });
     const octaves=midis.map(midi=>goertzelPower(buffer,view.start,view.length,rate,midiToHz(midi)*2));
     const scores=funds.map((fund,index)=>fund+0.28*octaves[index]);
@@ -390,7 +401,7 @@ export function createAcousticDecoder({
       const prevFund=lastPeerFund.get(item.midi)??0;
       const onsetFund=peerOnsetFund.get(item.midi)??0;
       const fresh=!lastPeerActive.has(item.midi);
-      const reattack=lastPeerActive.has(item.midi) && onsetFund>0 && item.fund>onsetFund*1.85 && tSec-last>=0.12;
+      const reattack=lastPeerActive.has(item.midi) && onsetFund>0 && item.fund>onsetFund*1.28 && item.fund>prevFund*1.18 && tSec-last>=0.09;
       lastPeerFund.set(item.midi,item.fund);
       if(!fresh && !reattack)continue;
       if(reattack){
@@ -573,6 +584,7 @@ export function createAcousticDecoder({
 
   function applyLock(match,nowSec){
     lockedMagic=match.magic;
+    lockedAtSec=nowSec;
     const elektron=lockedMagic===ELEKTRON_MAGIC;
     state.status='locked';
     state.chain={
@@ -666,13 +678,49 @@ export function createAcousticDecoder({
       considered++;
       if(best<=0.05)hits++;
     }
-    if(considered<8)return 0;
+    if(considered<6)return 0;
     return hits/considered;
   }
 
+  function scoreEnsemblePitch(phase,ensemble,nowSec){
+    let hits=0;
+    let total=0;
+    const beatGuess=Math.floor((nowSec-0.7-phase)/BASS_BEAT_SEC);
+    for(let beat=Math.max(0,beatGuess-1);beat<=beatGuess;beat++){
+      const beatStart=phase+beat*BASS_BEAT_SEC;
+      for(const lane of ensemble.lanes){
+        const alphabet=motifAlphabetForVoice(stripedLaneVoice(lane.lane)).map(item=>item.midi);
+        for(const delay of [lane.noteA.delaySec,lane.noteB.delaySec]){
+          total++;
+          const picked=pickAlphabetPitch(alphabet,beatStart+delay+0.035);
+          if(picked)hits++;
+        }
+      }
+    }
+    return total?hits/total:0;
+  }
+
+  function strongPeerCount(nowSec){
+    let best=0;
+    for(const hop of peerHistory){
+      if(Math.abs(hop.t-nowSec)>0.45)continue;
+      const strong=(hop.active||[]).filter(item=>item.fund>=MIN_PEER_FUND*6).length;
+      if(strong>best)best=strong;
+    }
+    return best;
+  }
+
   function lockOrchestraGrid(nowSec){
-    const recent=peerOnsets.filter(onset=>onset.t>=nowSec-1.35);
-    if(recent.length<8)return false;
+    const windowed=peerOnsets.filter(onset=>onset.t>=nowSec-1.1).sort((a,b)=>a.t-b.t);
+    let burstStart=0;
+    for(let i=1;i<windowed.length;i++){
+      if(windowed[i].t-windowed[i-1].t>0.24)burstStart=i;
+    }
+    const recent=windowed.slice(burstStart);
+    const distinct=new Set(recent.map(onset=>onset.midi));
+    if(recent.length<6||distinct.size<3)return false;
+    if(nowSec-recent[0].t<0.42)return false;
+    if(recent.at(-1).t-recent[0].t<0.22)return false;
     let best=null;
     for(let phase=0;phase<BASS_BEAT_SEC;phase+=PHASE_STEP_SEC){
       for(const ensemble of PEER_ENSEMBLES){
@@ -682,6 +730,29 @@ export function createAcousticDecoder({
     }
     if(!best||best.score<0.58)return false;
     orchestraPhase=best.phase;
+    const beatIndex=Math.max(0,Math.floor((recent[0].t-best.phase)/BASS_BEAT_SEC));
+    let chosen=best.ensemble;
+    let chosenScore=-1;
+    for(const ensemble of PEER_ENSEMBLES){
+      orchestraEnsemble=ensemble;
+      const decoded=decodeBeat(beatIndex);
+      if(!decoded || decoded.lanes.length<2)continue;
+      const symbols=decoded.lanes.map(lane=>lane.symbol);
+      const payload=inferPayloadHex(symbols);
+      if(!payload)continue;
+      let hits=0;
+      for(const lane of decoded.lanes){
+        const role=ensemble.lanes[lane.lane];
+        const tA=best.phase+beatIndex*BASS_BEAT_SEC+role.noteA.delaySec;
+        if(recent.some(onset=>onset.midi===lane.midiNotes[0] && Math.abs(onset.t-tA)<=0.08))hits++;
+      }
+      const score=hits*10+decoded.lanes.length;
+      if(score>chosenScore){
+        chosenScore=score;
+        chosen=ensemble;
+      }
+    }
+    best.ensemble=chosen;
     orchestraEnsemble=best.ensemble;
     state.beatPhaseSec=Number(best.phase.toFixed(4));
     state.ensembleSlot=best.ensemble.slot;
@@ -743,17 +814,28 @@ export function createAcousticDecoder({
     let bestFlux=-Infinity;
     let bestFund=0;
     for(const midi of alphabet){
-      const now=fundAt(midi,tSec+0.018);
-      const prev=fundAt(midi,tSec-0.04);
-      const flux=now-prev*0.72;
+      const now=fundAt(midi,tSec+0.02);
+      const prev=fundAt(midi,tSec-0.035);
+      const flux=now-Math.max(0,prev);
       if(flux>bestFlux || (Math.abs(flux-bestFlux)<1e-12 && now>bestFund)){
         bestFlux=flux;
         bestFund=now;
         bestMidi=midi;
       }
     }
-    if(bestMidi==null || bestFund<MIN_PEER_FUND*2)return null;
-    if(bestFlux<Math.max(MIN_PEER_FUND*1.8, bestFund*0.18))return null;
+    if(bestMidi==null || bestFund<MIN_PEER_FUND)return null;
+    if(bestFlux<MIN_PEER_FUND*0.8)return null;
+    const lower=bestMidi-12;
+    if(alphabet.includes(lower)){
+      const lowerFund=fundAt(lower,tSec+0.02);
+      const lowerPrev=fundAt(lower,tSec-0.035);
+      const lowerFlux=lowerFund-Math.max(0,lowerPrev);
+      if(lowerFund>bestFund*0.72 && lowerFlux>bestFlux*0.45){
+        bestMidi=lower;
+        bestFund=lowerFund;
+        bestFlux=lowerFlux;
+      }
+    }
     return {midi:bestMidi,flux:bestFlux,fund:bestFund};
   }
 
@@ -764,44 +846,53 @@ export function createAcousticDecoder({
     if(windowOnsets.length<6)return null;
     if(fundAt(62,beatStart+0.04)+fundAt(64,beatStart+0.04)+fundAt(67,beatStart+0.05)+fundAt(69,beatStart+0.05)+fundAt(71,beatStart+0.04)<MIN_PEER_FUND*4)return null;
     const lanes=[];
+    let stopped=false;
     for(const lane of orchestraEnsemble.lanes){
       const voice=stripedLaneVoice(lane.lane);
       const alphabet=motifAlphabetForVoice(voice).map(item=>item.midi);
-      const pickedA=pickAlphabetPitch(alphabet,beatStart+lane.noteA.delaySec+0.03);
-      const pickedB=pickAlphabetPitch(alphabet,beatStart+lane.noteB.delaySec+0.03);
-      const midiA=pickedA?.midi??null;
-      let midiB=pickedB?.midi??null;
-      if(midiA!=null && midiB==null){
-        const sustain=fundAt(midiA,beatStart+lane.noteB.delaySec+0.04);
-        if(sustain>=MIN_PEER_FUND*2)midiB=midiA;
+      const pickedA=pickAlphabetPitch(alphabet,beatStart+lane.noteA.delaySec+0.022);
+      let pickedB=pickAlphabetPitch(alphabet,beatStart+lane.noteB.delaySec+0.022);
+      if(pickedA && !pickedB){
+        const sustain=fundAt(pickedA.midi,beatStart+lane.noteB.delaySec+0.05);
+        if(sustain>=MIN_PEER_FUND*2)pickedB={midi:pickedA.midi,flux:sustain,fund:sustain};
       }
-      if(midiA==null||midiB==null)break;
-      if(pickedA && pickedA.flux<MIN_PEER_FUND*2.4)break;
-      const indexA=nearestExact(alphabet,midiA);
-      const indexB=nearestExact(alphabet,midiB);
-      if(indexA<0||indexB<0)continue;
-      const symbol=symbolForMotifIndices([indexA,indexB]);
+      if(!pickedA || !pickedB){
+        if(lanes.length===0)return null;
+        stopped=true;
+        break;
+      }
+      if(lanes.length>=4 && pickedA.flux < lanes[0].flux*0.22)break;
+      if(stopped)return null;
+      const indexA=nearestExact(alphabet,pickedA.midi);
+      const indexB=nearestExact(alphabet,pickedB.midi);
+      if(indexA<0||indexB<0)return null;
       lanes.push({
         lane:lane.lane,
         instrument:lane.instrument,
         midiNotes:[alphabet[indexA],alphabet[indexB]],
         names:[midiName(alphabet[indexA]),midiName(alphabet[indexB])],
         indices:[indexA,indexB],
-        symbol,
-        flux:pickedA?.flux??0
+        symbol:symbolForMotifIndices([indexA,indexB]),
+        flux:pickedA.flux
       });
     }
     if(!lanes.length)return null;
-    lanes.sort((a,b)=>a.lane-b.lane);
     if(!lanes.every((entry,index)=>entry.lane===index))return null;
-    while(lanes.length>4){
-      const lane=orchestraEnsemble.lanes[lanes.length-1];
-      const tA=beatStart+lane.noteA.delaySec;
-      const tB=beatStart+lane.noteB.delaySec;
-      const hitA=windowOnsets.some(onset=>Math.abs(onset.t-tA)<=0.06 && onset.midi===lanes.at(-1).midiNotes[0]);
-      const hitB=windowOnsets.some(onset=>Math.abs(onset.t-tB)<=0.06 && onset.midi===lanes.at(-1).midiNotes[1]);
-      if(hitA && hitB)break;
-      lanes.pop();
+    const peakFlux=Math.max(...lanes.map(lane=>lane.flux||0));
+    while(lanes.length>1 && (lanes.at(-1).flux||0)<peakFlux*0.34)lanes.pop();
+    while(lanes.length>2){
+      const last=lanes.at(-1);
+      const role=orchestraEnsemble.lanes[last.lane];
+      const stolen=lanes.slice(0,-1).some(lane=>{
+        const other=orchestraEnsemble.lanes[lane.lane];
+        return lane.midiNotes.some((midi,idx)=>{
+          if(midi!==last.midiNotes[0] && midi!==last.midiNotes[1])return false;
+          const otherDelay=idx===0?other.noteA.delaySec:other.noteB.delaySec;
+          return Math.abs(otherDelay-role.noteA.delaySec)<=0.03 || Math.abs(otherDelay-role.noteB.delaySec)<=0.03;
+        });
+      });
+      if(stolen)lanes.pop();
+      else break;
     }
     return {beatIndex,beatStart,lanes};
   }
@@ -811,9 +902,31 @@ export function createAcousticDecoder({
     const beats=openBeats.map(beat=>beat.lanes);
     const symbols=beats.flatMap(lanes=>lanes.map(lane=>lane.symbol));
     const payloadHex=inferPayloadHex(symbols);
-    if(!payloadHex || symbols.length<4){
+    if(!payloadHex || symbols.length<2 || frameRejected){
+      openBeats=[];
+      frameRejected=false;
+      return;
+    }
+    if(lockedMagic!==ELEKTRON_MAGIC){
       openBeats=[];
       return;
+    }
+    const last=openBeats.at(-1);
+    if(reason==='flush' && last?.lanes?.length===STRIPED_LANE_COUNT){
+      openBeats=[];
+      return;
+    }
+    for(let i=1;i<openBeats.length;i++){
+      if(openBeats[i].beatIndex!==openBeats[i-1].beatIndex+1){
+        openBeats=[];
+        return;
+      }
+    }
+    for(let i=0;i<openBeats.length-1;i++){
+      if(openBeats[i].lanes.length!==STRIPED_LANE_COUNT){
+        openBeats=[];
+        return;
+      }
     }
     let decoded=payloadHex;
     try{
@@ -843,10 +956,10 @@ export function createAcousticDecoder({
   }
 
   function updateOrchestra(nowSec){
-    if(!lockedMagic)return;
+    if(lockedMagic!==ELEKTRON_MAGIC)return;
     if(peerOnsets.length<8)return;
     const burst=peerOnsets.filter(onset=>onset.t>=nowSec-0.85);
-    if(orchestraPhase!=null && orchestraEnsemble && burst.length>=8){
+    if(orchestraPhase!=null && orchestraEnsemble && burst.length>=8 && strongPeerCount(nowSec)>=4){
       const score=scorePhaseEnsemble(orchestraPhase,orchestraEnsemble,burst);
       if(score<0.62){
         orchestraPhase=null;
@@ -870,17 +983,20 @@ export function createAcousticDecoder({
       const key=String(beatIndex);
       if(decodedBeatKeys.has(key))continue;
       const decoded=decodeBeat(beatIndex);
-      if(!decoded)continue;
-      if(decoded.lanes.length<4 && !(openBeats.length && openBeats.at(-1).lanes.length===STRIPED_LANE_COUNT))continue;
+      if(!decoded || decoded.lanes.length<2)continue;
+      if(openBeats.length && decoded.beatIndex!==openBeats.at(-1).beatIndex+1){
+        openBeats=[];
+        frameRejected=false;
+      }
       decodedBeatKeys.add(key);
       openBeats.push(decoded);
       emit({
         type:'orchestra-beat',
         t:nowSec,
         beatIndex,
-        lanes:decoded.lanes.map(lane=>({lane:lane.lane,instrument:lane.instrument,symbol:lane.symbol,midis:lane.midiNotes,names:lane.names}))
+        lanes:decoded.lanes.map(lane=>({lane:lane.lane,instrument:lane.instrument,symbol:lane.symbol,midis:lane.midiNotes,names:lane.names,flux:lane.flux}))
       });
-      if(decoded.lanes.length>=3 && decoded.lanes.length<STRIPED_LANE_COUNT)closeOpenFrame(nowSec,'partial-beat');
+      if(decoded.lanes.length<STRIPED_LANE_COUNT)closeOpenFrame(nowSec,'partial-beat');
     }
     if(openBeats.length && lastOrchestraActiveSec>=0 && nowSec-lastOrchestraActiveSec>0.95){
       closeOpenFrame(nowSec,'orchestra-idle');
@@ -912,8 +1028,20 @@ export function createAcousticDecoder({
     hopIndex++;
   }
 
+  function highpassChunk(chunk){
+    const out=new Float32Array(chunk.length);
+    for(let i=0;i<chunk.length;i++){
+      const x=chunk[i];
+      const y=x-hpX+0.995*hpY;
+      hpX=x;
+      hpY=y;
+      out[i]=y;
+    }
+    return out;
+  }
+
   function processSamples(float32Array,timestampMs=null){
-    const chunk=mixToMono(float32Array);
+    const chunk=highpassChunk(mixToMono(float32Array));
     if(!chunk.length)return snapshot();
     appendSamples(chunk);
     const availableEnd=bufferStartSample+buffer.length;

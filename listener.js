@@ -7,6 +7,7 @@ const statusEl=document.querySelector('#status');
 const levelFill=document.querySelector('#level-fill');
 const levelReadout=document.querySelector('#level-readout');
 const chainBadge=document.querySelector('#chain-badge');
+const chainConfidence=document.querySelector('#chain-confidence');
 const bassPitches=document.querySelector('#bass-pitches');
 const orchestraPitches=document.querySelector('#orchestra-pitches');
 const orchestraGrid=document.querySelector('#orchestra-grid');
@@ -57,6 +58,12 @@ function renderState(state){
     chainBadge.textContent=state.chain?.label||'Scanning…';
     chainBadge.dataset.state=state.chain?.locked?(state.chain.elektron?'locked':'other'):'scanning';
   }
+  if(chainConfidence){
+    const confidence=Number(state.chain?.confidence);
+    chainConfidence.textContent=state.chain?.locked && Number.isFinite(confidence)
+      ?`Confidence: ${Math.round(confidence*100)}%`
+      :'Confidence: —';
+  }
   if(bassPitches)bassPitches.textContent=`Bass pitches: ${pitchList(state.bassPitches)}`;
   if(orchestraPitches)orchestraPitches.textContent=`Orchestra pitches: ${pitchList(state.orchestraPitches)}`;
   if(orchestraGrid){
@@ -90,6 +97,20 @@ function mixToMono(buffer){
     for(let i=0;i<length;i++)mono[i]+=data[i]/channels;
   }
   return mono;
+}
+
+function clearReadout(){
+  if(levelFill)levelFill.style.width='0%';
+  if(levelReadout)levelReadout.textContent='0%';
+  if(chainBadge){
+    chainBadge.textContent='Scanning…';
+    chainBadge.dataset.state='scanning';
+  }
+  if(chainConfidence)chainConfidence.textContent='Confidence: —';
+  if(bassPitches)bassPitches.textContent='Bass pitches: —';
+  if(orchestraPitches)orchestraPitches.textContent='Orchestra pitches: —';
+  if(orchestraGrid)orchestraGrid.textContent='Beat grid: waiting';
+  resetLog();
 }
 
 async function stopAll(){
@@ -128,6 +149,7 @@ async function startListening(){
       video:false
     });
   }catch(err){
+    clearReadout();
     setStatus('Microphone permission was not granted.');
     return;
   }
@@ -174,6 +196,7 @@ async function decodeFile(file){
     const lock=state.chain?.locked?state.chain.label:'Scanning…';
     setStatus(`Finished local file decode at ${decoded.sampleRate} Hz. ${lock}. ${state.decodedBytes} decoded byte${state.decodedBytes===1?'':'s'}.`);
   }catch(err){
+    clearReadout();
     setStatus('Could not decode that audio file in this browser.');
   }finally{
     try{await audioCtx.close();}catch{}
@@ -185,8 +208,10 @@ async function decodeFile(file){
 startMic?.addEventListener('click',()=>{startListening();});
 stopBtn?.addEventListener('click',async()=>{
   await stopAll();
+  clearReadout();
   setStatus('Stopped. Microphone audio stayed in this browser.');
 });
+window.addEventListener('pagehide',()=>{stopAll();});
 fileInput?.addEventListener('change',()=>{
   const file=fileInput.files?.[0];
   if(file)decodeFile(file);
