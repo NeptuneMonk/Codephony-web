@@ -9,6 +9,74 @@ const BASS_ROOT_MIDI=38;
 const LIMITER_THRESHOLD_DB=-3;
 const DEFAULT_VOLUME=0.8;
 
+export const KARPLUS_FEEDBACK=0.90;
+export const KARPLUS_DAMP_Q=0.5;
+export const GUITAR_SCHEDULE_LOOKAHEAD_SEC=0.18;
+export const GUITAR_MIN_PLAYBACK_RATE=0.25;
+export const GUITAR_MAX_PLAYBACK_RATE=4;
+export const GUITAR_PUMP_MS=40;
+
+export function safeAudioTime(ctx,when){
+  const now=Number(ctx?.currentTime)||0;
+  const value=Number(when);
+  if(!Number.isFinite(value))return now;
+  return Math.max(now,value);
+}
+
+export function safePlaybackRate(rate,fallback=1){
+  const value=Number(rate);
+  const resolved=Number.isFinite(value)&&value>0?value:Number(fallback)||1;
+  return Math.min(GUITAR_MAX_PLAYBACK_RATE,Math.max(GUITAR_MIN_PLAYBACK_RATE,resolved));
+}
+
+export function simulateKarplusString({
+  sampleRate=48000,
+  hz=293.66,
+  seconds=1,
+  feedback=KARPLUS_FEEDBACK,
+  loopExcitation=false,
+  excitationSec=0.22
+}={}){
+  const sr=Math.max(8000,Number(sampleRate)||48000);
+  const freq=Math.max(70,Number(hz)||293.66);
+  const delayLen=Math.max(2,Math.round(sr/freq));
+  const excitation=new Float32Array(delayLen);
+  for(let i=0;i<delayLen;i++)excitation[i]=(Math.sin(i*1.7)*0.7)*(1-i/delayLen);
+  const buf=new Float32Array(delayLen);
+  const total=Math.max(1,Math.round(sr*Math.max(0.05,Number(seconds)||1)));
+  const exciteUntil=Math.max(delayLen,Math.round(sr*Math.max(0.02,Number(excitationSec)||0.22)));
+  const out=new Float32Array(total);
+  let idx=0,prev=0,peak=0,nanAt=null,lateRms=0,lateCount=0;
+  const lateStart=Math.round(total*0.75);
+  for(let i=0;i<total;i++){
+    let input=buf[idx];
+    if(i<delayLen)input+=excitation[i];
+    else if(loopExcitation&&i<exciteUntil)input+=excitation[i%delayLen];
+    const damped=0.5*(input+prev);
+    prev=input;
+    let sample=damped*feedback;
+    if(!Number.isFinite(sample)){
+      nanAt=i/sr;
+      sample=0;
+    }
+    buf[idx]=sample;
+    idx=(idx+1)%delayLen;
+    out[i]=sample;
+    peak=Math.max(peak,Math.abs(sample));
+    if(i>=lateStart){
+      lateRms+=sample*sample;
+      lateCount++;
+    }
+  }
+  return {
+    samples:out,
+    peak,
+    nanAt,
+    lateRms:Math.sqrt(lateRms/Math.max(1,lateCount)),
+    delayLen
+  };
+}
+
 function makeDriveCurve(amount){
   const drive=Math.max(0.02,Number(amount)||0.08);
   const samples=2048;
@@ -29,6 +97,8 @@ export function createGuitarAudio(){
   let driveAmount=0.08;
   const stateListeners=new Set();
   const playing=new Set();
+  const queue=[];
+  let pumpTimer=null;
 
   function applyGain(){
     if(!master||!ctx)return;
@@ -174,7 +244,7 @@ export function createGuitarAudio(){
     const audio=ensure();
     active=true;
     if(audio.state!=='running')await audio.resume();
-    loadSamples();
+    await loadSamples();
     notify();
     return audio;
   }
@@ -187,7 +257,16 @@ export function createGuitarAudio(){
     return ctx;
   }
 
+  function clearQueue(){
+    queue.length=0;
+    if(pumpTimer){
+      clearTimeout(pumpTimer);
+      pumpTimer=null;
+    }
+  }
+
   function stopAll(){
+    clearQueue();
     for(const node of playing){
       try{node.stop();}catch{}
       try{node.disconnect();}catch{}
@@ -246,6 +325,7 @@ export function createGuitarAudio(){
   }
 
   function playKarplusStrong(note,when){
+    const startAt=safeAudioTime(ctx,when);
     const duration=Math.max(0.08,Number(note.duration)||0.18);
     const hz=Math.max(70,Number(note.hz)||midiFallbackHz(note.midi));
     const noiseLen=Math.max(2,Math.round(ctx.sampleRate/hz));
@@ -257,30 +337,44 @@ export function createGuitarAudio(){
     }
     const src=ctx.createBufferSource();
     src.buffer=noise;
-    src.loop=true;
+    src.loop=false;
     const delay=ctx.createDelay(0.05);
-    delay.delayTime.value=1/hz;
+    delay.delayTime.value=Math.min(0.05,Math.max(1/ctx.sampleRate,1/hz));
     const damp=ctx.createBiquadFilter();
     damp.type='lowpass';
-    damp.frequency.value=Math.min(5200,hz*7.5);
-    damp.Q.value=0.6;
+    damp.frequency.value=Math.min(ctx.sampleRate*0.45,Math.min(5200,hz*7.5));
+    damp.Q.value=KARPLUS_DAMP_Q;
     const feedback=ctx.createGain();
-    feedback.gain.value=0.965;
+    const stopAt=startAt+duration+0.04;
+    feedback.gain.setValueAtTime(KARPLUS_FEEDBACK,startAt);
+    feedback.gain.setValueAtTime(0,stopAt);
     const gain=ctx.createGain();
     const peak=Math.max(0.0002,Number(note.gain)||0.12);
-    gain.gain.setValueAtTime(0.0001,when);
-    gain.gain.linearRampToValueAtTime(peak,when+0.004);
-    gain.gain.exponentialRampToValueAtTime(0.0001,when+duration);
+    gain.gain.setValueAtTime(0.0001,startAt);
+    gain.gain.linearRampToValueAtTime(peak,startAt+0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001,startAt+duration);
     src.connect(delay);
     delay.connect(damp);
     damp.connect(feedback);
     feedback.connect(delay);
     damp.connect(gain);
     const pan=connectGuitar(gain,note);
-    src.start(when);
-    src.stop(when+duration+0.04);
+    src.start(startAt);
+    src.stop(startAt+Math.min(duration,noiseLen/ctx.sampleRate+0.01));
+    const keeper=ctx.createBufferSource();
+    keeper.buffer=noise;
+    keeper.loop=true;
+    const keeperMute=ctx.createGain();
+    keeperMute.gain.value=0;
+    keeper.connect(keeperMute);
+    keeper.start(startAt);
+    keeper.stop(stopAt);
     playing.add(src);
-    return {nodes:pan?[src,delay,damp,feedback,gain,pan]:[src,delay,damp,feedback,gain],ended:src};
+    playing.add(keeper);
+    const nodes=pan
+      ?[src,keeper,keeperMute,delay,damp,feedback,gain,pan]
+      :[src,keeper,keeperMute,delay,damp,feedback,gain];
+    return {nodes,ended:keeper,feedback,stopAt};
   }
 
   function midiFallbackHz(midi){
@@ -288,85 +382,146 @@ export function createGuitarAudio(){
   }
 
   function playSampleGuitar(note,when,buffer){
+    const startAt=safeAudioTime(ctx,when);
     const src=ctx.createBufferSource();
     const gain=ctx.createGain();
     src.buffer=buffer;
-    src.playbackRate.value=note.playbackRate||playbackRateForGuitar(note.midi,nearestGuitarAnchor(note.midi));
+    src.playbackRate.value=safePlaybackRate(
+      note.playbackRate,
+      playbackRateForGuitar(note.midi,nearestGuitarAnchor(note.midi))
+    );
     const duration=Math.max(0.08,Number(note.duration)||0.18);
     const peak=Math.max(0.0002,Number(note.gain)||0.12);
-    gain.gain.setValueAtTime(0.0001,when);
-    gain.gain.linearRampToValueAtTime(peak,when+0.004);
-    gain.gain.exponentialRampToValueAtTime(0.0001,when+duration);
+    const rate=src.playbackRate.value;
+    const naturalDur=Math.max(0.08,buffer.duration/rate);
+    const playDur=Math.min(duration+0.04,naturalDur);
+    gain.gain.setValueAtTime(0.0001,startAt);
+    gain.gain.linearRampToValueAtTime(peak,startAt+0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001,startAt+duration);
     src.connect(gain);
     const pan=connectGuitar(gain,note);
-    src.start(when);
-    src.stop(when+duration+0.04);
+    src.start(startAt);
+    src.stop(startAt+playDur);
     playing.add(src);
     return {nodes:pan?[src,gain,pan]:[src,gain],ended:src};
   }
 
   function playBassNote(note,when){
+    const startAt=safeAudioTime(ctx,when);
     const duration=Math.max(0.08,Number(note.duration)||0.2);
     const peak=Math.max(0.0002,Number(note.gain)||0.12);
-    if(bassBuffer){
+    if(bassBuffer&&Number.isFinite(bassBuffer.duration)&&bassBuffer.duration>0){
       const src=ctx.createBufferSource();
       const gain=ctx.createGain();
       src.buffer=bassBuffer;
-      src.playbackRate.value=note.playbackRate||Math.pow(2,(Number(note.midi)-BASS_ROOT_MIDI)/12);
-      gain.gain.setValueAtTime(0.0001,when);
-      gain.gain.linearRampToValueAtTime(peak,when+0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001,when+duration);
+      src.playbackRate.value=safePlaybackRate(
+        note.playbackRate,
+        Math.pow(2,(Number(note.midi)-BASS_ROOT_MIDI)/12)
+      );
+      const rate=src.playbackRate.value;
+      const naturalDur=Math.max(0.08,bassBuffer.duration/rate);
+      const playDur=Math.min(duration+0.03,naturalDur);
+      gain.gain.setValueAtTime(0.0001,startAt);
+      gain.gain.linearRampToValueAtTime(peak,startAt+0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001,startAt+duration);
       src.connect(gain);
       gain.connect(bassBus);
-      src.start(when);
-      src.stop(when+duration+0.03);
+      src.start(startAt);
+      src.stop(startAt+playDur);
       playing.add(src);
       return {nodes:[src,gain],ended:src};
     }
     const osc=ctx.createOscillator();
     const gain=ctx.createGain();
     osc.type='triangle';
-    osc.frequency.value=note.hz||midiFallbackHz(note.midi);
-    gain.gain.setValueAtTime(0.0001,when);
-    gain.gain.linearRampToValueAtTime(peak,when+0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001,when+duration);
+    const hz=Number(note.hz)||midiFallbackHz(note.midi);
+    osc.frequency.value=Number.isFinite(hz)&&hz>0?hz:110;
+    gain.gain.setValueAtTime(0.0001,startAt);
+    gain.gain.linearRampToValueAtTime(peak,startAt+0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001,startAt+duration);
     osc.connect(gain);
     gain.connect(bassBus);
-    osc.start(when);
-    osc.stop(when+duration+0.03);
+    osc.start(startAt);
+    osc.stop(startAt+duration+0.03);
     playing.add(osc);
     return {nodes:[osc,gain],ended:osc};
+  }
+
+  function scheduleNote(note,when){
+    if(note.instrument===BASS_INSTRUMENT)return playBassNote(note,when);
+    const anchor=nearestGuitarAnchor(note.midi);
+    const buffer=samples.get(note.sampleId||anchor.id);
+    if(buffer&&Number.isFinite(buffer.duration)&&buffer.duration>0){
+      return playSampleGuitar(note,when,buffer);
+    }
+    return playKarplusStrong(note,when);
+  }
+
+  function armPump(){
+    if(pumpTimer||!queue.length)return;
+    pumpTimer=setTimeout(pumpQueue,GUITAR_PUMP_MS);
+  }
+
+  function pumpQueue(){
+    if(pumpTimer){
+      clearTimeout(pumpTimer);
+      pumpTimer=null;
+    }
+    if(!ctx||ctx.state!=='running'||muted||!queue.length)return;
+    const horizon=ctx.currentTime+GUITAR_SCHEDULE_LOOKAHEAD_SEC;
+    const ready=[];
+    for(let i=queue.length-1;i>=0;i--){
+      if(queue[i].when<=horizon){
+        ready.push(queue[i]);
+        queue.splice(i,1);
+      }
+    }
+    if(ready.length){
+      ready.sort((a,b)=>a.when-b.when);
+      scheduleReady(ready);
+    }
+    armPump();
+  }
+
+  function scheduleReady(items){
+    const guitarNotes=items.map(item=>item.note).filter(note=>note.instrument!==BASS_INSTRUMENT);
+    if(guitarNotes.length){
+      const agreeing=new Set(guitarNotes.map(note=>note.peerId).filter(id=>id!=null));
+      setDrive(agreeing.size||1);
+    }
+    const pending=[];
+    let remaining=items.length;
+    voices++;
+    for(const item of items){
+      let played=null;
+      try{
+        played=scheduleNote(item.note,item.when);
+      }catch{
+        remaining--;
+        continue;
+      }
+      pending.push(...played.nodes);
+      played.ended.onended=()=>{
+        playing.delete(played.ended);
+        if(played.feedback){
+          try{played.feedback.gain.setValueAtTime(0,ctx.currentTime);}catch{}
+        }
+        remaining--;
+        if(remaining<=0)releaseVoice(pending);
+      };
+    }
+    if(remaining<=0)releaseVoice(pending);
   }
 
   function playNotes(notes,delay=0){
     if(!ctx||ctx.state!=='running'||muted)return false;
     if(!notes?.length)return false;
-    const guitarNotes=notes.filter(note=>note.instrument!==BASS_INSTRUMENT);
-    if(guitarNotes.length){
-      const agreeing=new Set(guitarNotes.map(note=>note.peerId).filter(id=>id!=null));
-      setDrive(agreeing.size||1);
-    }
-    const t=ctx.currentTime+Math.max(0,delay);
-    const pending=[];
-    let remaining=notes.length;
-    voices++;
+    const t=ctx.currentTime+Math.max(0,Number(delay)||0);
     for(const note of notes){
-      const when=t+(Number(note.delay)||0);
-      let played;
-      if(note.instrument===BASS_INSTRUMENT){
-        played=playBassNote(note,when);
-      }else{
-        const anchor=nearestGuitarAnchor(note.midi);
-        const buffer=samples.get(note.sampleId||anchor.id);
-        played=buffer?playSampleGuitar(note,when,buffer):playKarplusStrong(note,when);
-      }
-      pending.push(...played.nodes);
-      played.ended.onended=()=>{
-        playing.delete(played.ended);
-        remaining--;
-        if(remaining<=0)releaseVoice(pending);
-      };
+      const offset=Number(note?.delay);
+      queue.push({note,when:t+(Number.isFinite(offset)?Math.max(0,offset):0)});
     }
+    pumpQueue();
     return true;
   }
 
