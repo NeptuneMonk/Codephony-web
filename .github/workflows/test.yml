@@ -23,5 +23,7 @@ jobs:
           node --check peer-counter-engine.js
           node --check peer-counter.js
           node --check peer-live.js
+          node --check acoustic-decoder.js
+          node --check listener.js
       - name: Unit tests
         run: node --test tests/*.test.js

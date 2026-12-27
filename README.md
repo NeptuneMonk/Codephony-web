@@ -6,6 +6,7 @@ Public website for the nine-peer Codephony Elektron Philharmonic concept. Live p
 
 - `index.html` — simulated nine-peer demo, clearly labeled.
 - `peer-live.html` — **Live Peer Orchestra**. Polls a sanitized HTTPS peer-counter feed and plays only measured counter increases. A side-by-side **Orchestra | Electric Guitar** toggle keeps Orchestra as the default and can switch to DADGAD electric-guitar playback without reconnecting.
+- `listener.html` — **Acoustic Listener**. Orchestra-mode microphone or local-file decoder for the Chain-ID bass groove and 8-lane orchestra payload stream. Audio stays in the browser.
 - `peer-counter.html` — **Manual Counter**. Paste successive local snapshots; the first reading is silent.
 - `live.html` — **virtual explorer mode**. Public explorer blocks and mempool transactions mapped onto nine virtual peers. This is not P2P peer-counter audio.
 

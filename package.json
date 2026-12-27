@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check app.js && node --check modes.js && node --check peer-audio.js && node --check peer-orchestra-audio.js && node --check peer-guitar-audio.js && node --check peer-guitar-rig.js && node --check peer-counter-engine.js && node --check peer-counter.js && node --check peer-live.js",
+    "check": "node --check app.js && node --check modes.js && node --check peer-audio.js && node --check peer-orchestra-audio.js && node --check peer-guitar-audio.js && node --check peer-guitar-rig.js && node --check peer-counter-engine.js && node --check peer-counter.js && node --check peer-live.js && node --check acoustic-decoder.js && node --check listener.js",
     "test": "node --test tests/*.test.js"
   }
 }
