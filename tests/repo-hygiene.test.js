@@ -24,7 +24,7 @@ test('repository contains only CC0 VSCO2 mp3 samples and no Philharmonia sample 
     const ext=extname(file).toLowerCase();
     if(['.wav','.ogg','.flac','.aac'].includes(ext))assert.fail(file);
     if(ext==='.mp3'){
-      assert.match(file, /\/samples\/vsco2-cc0\/[^/]+\.mp3$/);
+      assert.match(file, /\/samples\/(?:vsco2-cc0|guitar-cc0)\/[^/]+\.mp3$/);
       allowedAudio.add(file);
     }
     if(file.includes('/tests/'))continue;
@@ -34,8 +34,12 @@ test('repository contains only CC0 VSCO2 mp3 samples and no Philharmonia sample 
       const refs=[...text.matchAll(/[\w./-]+\.(?:mp3|wav|ogg)/gi)].map(m=>m[0]);
       for(const ref of refs){
         if(file.includes('/samples/vsco2-cc0/')&&ref.endsWith('.wav'))continue;
+        if(file.includes('/samples/guitar-cc0/')&&ref.endsWith('.flac'))continue;
         const base=ref.split('/').pop();
-        const allowed=ref.includes('samples/vsco2-cc0/')||statSync(join(ROOT,'samples/vsco2-cc0',base),{throwIfNoEntry:false})?.isFile();
+        const allowed=ref.includes('samples/vsco2-cc0/')
+          ||ref.includes('samples/guitar-cc0/')
+          ||statSync(join(ROOT,'samples/vsco2-cc0',base),{throwIfNoEntry:false})?.isFile()
+          ||statSync(join(ROOT,'samples/guitar-cc0',base),{throwIfNoEntry:false})?.isFile();
         assert.equal(Boolean(allowed), true, `${file} -> ${ref}`);
         assert.equal(ref.endsWith('.mp3'), true, `${file} -> ${ref}`);
       }

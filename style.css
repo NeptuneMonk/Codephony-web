@@ -8,6 +8,9 @@
 .mode-card.secondary{opacity:.92}
 .app-page header{padding:2rem max(1.2rem,calc((100vw - 1050px)/2))}
 .app-page h1{font-size:clamp(1.8rem,5vw,3rem)}
+.mode-toggle{display:flex;flex-wrap:wrap;gap:.35rem;width:fit-content;max-width:100%;margin:1rem 0 .4rem;padding:.28rem;background:#0d1728;border:1px solid #30445d;border-radius:999px}
+.mode-toggle button{background:transparent;color:#c3d0e4;border-radius:999px;padding:.55rem 1rem;font-weight:800}
+.mode-toggle button[aria-checked=true]{background:#83e9d2;color:#06191e}
 .actions,.audio-controls{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;margin:1rem 0}
 .audio-controls label{font-weight:700}
 .audio-controls input[type=range]{width:min(16rem,70vw)}
@@ -42,4 +45,6 @@ input[type=url],textarea{background:#0d1728;color:#e9f4ff;border:1px solid #3044
   .app-page header{padding:1.2rem 1rem}
   .beacon-readout,.listening-key{max-width:none}
   .peer-roster{grid-template-columns:1fr 1fr}
+  .mode-toggle{width:100%;display:flex}
+  .mode-toggle button{flex:1}
 }

@@ -10,6 +10,11 @@ import {
   dequeuePayloadNotes,payloadQueueSize,formatPayloadReadout,PAYLOAD_STEP_SEC,
   ensembleForPeer,
 } from './peer-orchestra-audio.js';
+import {
+  assignGuitarStrings,createAgreementTracker,observeAgreement,planGuitarFrame,
+  planGuitarDelta,guitarPlaybackGate
+} from './peer-guitar-audio.js';
+import {createGuitarAudio,createModeAudio} from './peer-guitar-rig.js';
 
 const endpoint=document.querySelector('#endpoint');
 const status=document.querySelector('#status');
@@ -26,7 +31,12 @@ const rosterEmpty=document.querySelector('#peer-roster-empty');
 const beaconChain=document.querySelector('#beacon-chain');
 const beaconStep=document.querySelector('#beacon-step');
 const payloadReadout=document.querySelector('#payload-readout');
-const audio=createPeerAudio();
+const payloadPanel=document.querySelector('#payload-panel');
+const modeOrchestra=document.querySelector('#mode-orchestra');
+const modeGuitar=document.querySelector('#mode-guitar');
+const orchestraAudio=createPeerAudio();
+const guitarAudio=createGuitarAudio();
+const audio=createModeAudio(orchestraAudio,guitarAudio);
 bindAudioControls({
   audio,
   volumeEl:document.querySelector('#volume'),
@@ -48,6 +58,9 @@ let syncSeq=0;
 let syncFramesAvailable=true;
 let payloadQueue=createPayloadQueue();
 let lastVoices=[];
+let liveMode='orchestra';
+let guitarTracker=createAgreementTracker();
+let guitarReadout=null;
 
 function formatTime(ts){
   return ts?new Date(ts).toLocaleTimeString():'—';
@@ -59,13 +72,20 @@ function setObservedStale(stale){
 
 function currentGate(){
   const state=audio.getState();
-  return bassLoopGate({
+  const shared={
     connected:connected&&feedFreshness(session)==='live',
     livePeerCount,
     muted:state.muted,
     suspended:state.contextState!=='running',
     stopped:!connected
-  });
+  };
+  if(liveMode==='guitar'){
+    return guitarPlaybackGate({
+      ...shared,
+      paused:typeof document!=='undefined'&&document.visibilityState==='hidden'
+    });
+  }
+  return bassLoopGate(shared);
 }
 
 function renderBeacon(plan=null){
@@ -81,6 +101,20 @@ function renderBeacon(plan=null){
 
 function renderPayload(active=payloadQueue.active){
   if(!payloadReadout)return;
+  if(payloadPanel){
+    const heading=payloadPanel.querySelector('h2');
+    if(heading)heading.textContent=liveMode==='guitar'?'Live Guitar Stream':'Live Payload Stream';
+  }
+  if(liveMode==='guitar'){
+    if(!guitarReadout){
+      payloadReadout.textContent='Waiting for sync frames';
+      payloadReadout.dataset.state='idle';
+      return;
+    }
+    payloadReadout.textContent=guitarReadout;
+    payloadReadout.dataset.state='playing';
+    return;
+  }
   if(payloadQueueSize(payloadQueue)===0&&!active){
     payloadReadout.textContent='Waiting for sync frames';
     payloadReadout.dataset.state='idle';
@@ -94,6 +128,7 @@ function renderRoster(rows=[],events=[]){
   const voices=assignPeerVoices(rows.map(row=>row.id),slotMap);
   lastVoices=voices;
   const voiceByPeer=new Map(voices.map(voice=>[voice.peerId,voice]));
+  const guitarByPeer=new Map(assignGuitarStrings(rows.map(row=>row.id),slotMap).map(item=>[item.peerId,item]));
   for(const event of events){
     lastActivity.set(event.id,`${event.direction} ${event.type} (+${event.bytes} B)`);
   }
@@ -106,16 +141,19 @@ function renderRoster(rows=[],events=[]){
   for(const row of rows){
     const voice=voiceByPeer.get(row.id);
     const ensemble=ensembleForPeer(row.id,slotMap);
+    const guitar=guitarByPeer.get(row.id);
     const li=document.createElement('li');
     li.className='peer-card';
     const title=document.createElement('strong');
     title.textContent=`Peer ${row.id}`;
     const badgeEl=document.createElement('span');
     badgeEl.className='instrument-badge';
-    badgeEl.textContent=ensemble.name;
+    badgeEl.textContent=liveMode==='guitar'&&guitar?`String ${guitar.string} · ${guitar.name}`:ensemble.name;
     const meta=document.createElement('span');
     meta.className='peer-meta';
-    meta.textContent=voice?`${ensemble.groove} · slot ${ensemble.slot}`:`${ensemble.name} · peer_id % 8`;
+    meta.textContent=liveMode==='guitar'&&guitar
+      ?`DADGAD · slot ${guitar.slot}`
+      :(voice?`${ensemble.groove} · slot ${ensemble.slot}`:`${ensemble.name} · peer_id % 8`);
     const activity=document.createElement('span');
     activity.className='peer-activity';
     activity.textContent=lastActivity.get(row.id)||'Listening';
@@ -235,7 +273,12 @@ function haltPerformance(){
   payloadTimer=null;
   audio.stopAll();
   renderBeacon(null);
-  if(payloadQueueSize(payloadQueue)===0)renderPayload(null);
+  if(liveMode==='guitar'){
+    guitarReadout=null;
+    renderPayload(null);
+  }else if(payloadQueueSize(payloadQueue)===0){
+    renderPayload(null);
+  }
 }
 
 function scheduleBassLoop(){
@@ -260,6 +303,10 @@ function scheduleBassLoop(){
 function schedulePayloadStream(){
   if(payloadTimer)clearTimeout(payloadTimer);
   payloadTimer=null;
+  if(liveMode==='guitar'){
+    renderPayload();
+    return;
+  }
   const gate=currentGate();
   if(!gate.play){
     renderPayload(payloadQueue.active);
@@ -287,19 +334,35 @@ function syncPerformance(){
     return;
   }
   if(!bassTimer)scheduleBassLoop();
-  if(!payloadTimer)schedulePayloadStream();
+  if(liveMode!=='guitar'&&!payloadTimer)schedulePayloadStream();
 }
 
 function ingestSyncFrames(snapshot,voices){
   if(!snapshot)return;
   if(snapshot.magic)chainMagic=snapshot.magic;
   const fresh=snapshot.frames.filter(frame=>frame.seq>syncSeq);
-  for(const frame of fresh){
-    enqueuePayloadFrame(payloadQueue,frame);
+  const gate=currentGate();
+  fresh.forEach((frame,index)=>{
     lastActivity.set(frame.peer_id,`${frame.direction} ${frame.msg_type} payload (${frame.byte_len} B)`);
-  }
+    if(liveMode==='guitar'){
+      const agreement=observeAgreement(guitarTracker,frame,Date.now());
+      const plan=planGuitarFrame(frame,{
+        peerIds:liveRows.map(row=>row.id),
+        slotMap,
+        agreement,
+        gate
+      });
+      if(!plan.silent){
+        audio.playNotes(plan.notes,index*0.04);
+        guitarReadout=plan.readout;
+      }
+    }else{
+      enqueuePayloadFrame(payloadQueue,frame);
+    }
+  });
   const newest=fresh.reduce((max,frame)=>Math.max(max,frame.seq),syncSeq);
   syncSeq=Math.max(syncSeq,snapshot.seq,newest);
+  if(liveMode==='guitar')renderPayload();
 }
 
 async function poll(){
@@ -326,7 +389,24 @@ async function poll(){
       status.textContent='Connected. Silent baseline captured; listening for new activity.';
     }else if(result.events.length){
       if(syncFramesAvailable){
-        status.textContent=`${result.events.length} observed counter increases (payload orchestra active)`;
+        status.textContent=liveMode==='guitar'
+          ?`${result.events.length} observed counter increases (electric guitar active)`
+          :`${result.events.length} observed counter increases (payload orchestra active)`;
+      }else if(liveMode==='guitar'){
+        const gate=currentGate();
+        for(const event of result.events){
+          const guitarPlan=planGuitarDelta(event,{
+            peerIds:result.rows.map(row=>row.id),
+            slotMap,
+            gate
+          });
+          if(!guitarPlan.silent){
+            audio.playNotes(guitarPlan.notes);
+            guitarReadout=guitarPlan.readout;
+          }
+        }
+        renderPayload();
+        status.textContent=`${result.events.length} observed counter increases (electric guitar fallback picks)`;
       }else{
         const peerOnly={...plan,bass:{silent:true,notes:[]},silent:plan.peerPlans.length===0};
         const audioResult=audio.playBurst(peerOnly);
@@ -344,6 +424,8 @@ async function poll(){
     if(livePeerCount<1){
       haltPerformance();
       payloadQueue=createPayloadQueue();
+      guitarTracker=createAgreementTracker();
+      guitarReadout=null;
       renderPayload(null);
     }else{
       syncPerformance();
@@ -363,6 +445,8 @@ async function poll(){
     renderRoster([]);
     haltPerformance();
     payloadQueue=createPayloadQueue();
+    guitarTracker=createAgreementTracker();
+    guitarReadout=null;
     renderPayload(null);
     renderFreshness();
   }finally{
@@ -392,6 +476,8 @@ function disconnect(){
   syncFramesAvailable=true;
   payloadQueue=createPayloadQueue();
   lastVoices=[];
+  guitarTracker=createAgreementTracker();
+  guitarReadout=null;
   start.disabled=false;
   stop.disabled=true;
   endpoint.disabled=false;
@@ -449,7 +535,39 @@ start.addEventListener('click',async()=>{
   }
 });
 
+function renderModeToggle(){
+  if(modeOrchestra){
+    modeOrchestra.setAttribute('aria-checked',liveMode==='orchestra'?'true':'false');
+  }
+  if(modeGuitar){
+    modeGuitar.setAttribute('aria-checked',liveMode==='guitar'?'true':'false');
+  }
+}
+
+async function setLiveMode(next){
+  const resolved=next==='guitar'?'guitar':'orchestra';
+  if(resolved===liveMode)return;
+  liveMode=resolved;
+  renderModeToggle();
+  haltPerformance();
+  payloadQueue=createPayloadQueue();
+  guitarTracker=createAgreementTracker();
+  guitarReadout=null;
+  renderRoster(liveRows);
+  renderPayload(null);
+  if(connected){
+    await audio.setMode(liveMode);
+    syncPerformance();
+  }else{
+    await audio.setMode(liveMode);
+  }
+}
+
+modeOrchestra?.addEventListener('click',()=>{setLiveMode('orchestra');});
+modeGuitar?.addEventListener('click',()=>{setLiveMode('guitar');});
+
 stop.addEventListener('click',disconnect);
+renderModeToggle();
 renderRoster([]);
 renderBeacon(null);
 renderPayload(null);

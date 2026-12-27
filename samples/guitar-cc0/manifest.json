@@ -1,0 +1,92 @@
+{
+  "library": "FreePats FSBS Electric Guitar Clean",
+  "license": "CC0-1.0",
+  "upstream": "https://github.com/freepats/electric-guitar-FSBS-clean",
+  "upstreamPage": "https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html",
+  "upstreamRelease": "https://github.com/freepats/electric-guitar-FSBS-clean/releases/download/2026-08-07/EGuitarFSBS-clean-bridge-small-SFZ+FLAC-20260807.7z",
+  "upstreamArchiveSha256": "07c8cdf94dc9b4875ff6c43e51440d84f939a45530060c0761093a56d4a1f032",
+  "format": "mp3",
+  "bitrateKbps": 128,
+  "anchors": [
+    {
+      "id": "guitar-c3",
+      "rootMidi": 48,
+      "rootHz": 130.81,
+      "file": "samples/guitar-cc0/guitar-c3.mp3",
+      "sha256": "90c397119d7b2435c714b06773c84731bef2cd042d6b96277906df0dac3cd869",
+      "upstreamFile": "samples/bridge/small/C3_s2_02.flac",
+      "upstreamSha256": "4f6a0f6411e6ccf0cbde6bbe6148d916d8e513a16484237245be2095b00c3169",
+      "filenamePitch": "C3"
+    },
+    {
+      "id": "guitar-g3",
+      "rootMidi": 55,
+      "rootHz": 196.0,
+      "file": "samples/guitar-cc0/guitar-g3.mp3",
+      "sha256": "c8d7150230b1508e8ca3be1b037e4584b0c36f998ea115f996f9a1127efb25db",
+      "upstreamFile": "samples/bridge/small/G3_s4_01.flac",
+      "upstreamSha256": "37cdcff86d3d666dde739d96fe25f64ec864adbbf8adb6d131e2f24ea13dd200",
+      "filenamePitch": "G3"
+    },
+    {
+      "id": "guitar-b3",
+      "rootMidi": 59,
+      "rootHz": 246.94,
+      "file": "samples/guitar-cc0/guitar-b3.mp3",
+      "sha256": "3650bf49083c526bdd9386eb9304b6f1b93bd4773ababa1f13dc8b9f24ee51f2",
+      "upstreamFile": "samples/bridge/small/B3_s5_01.flac",
+      "upstreamSha256": "3a02f89dcd9a2431ddd2f91391f2b9f1b39a4fa335a4db09bb387f0a5a8b8b24",
+      "filenamePitch": "B3"
+    },
+    {
+      "id": "guitar-e4",
+      "rootMidi": 64,
+      "rootHz": 329.63,
+      "file": "samples/guitar-cc0/guitar-e4.mp3",
+      "sha256": "ef0774dc2dfddf6d3300c1f1e94b5094b5a76733fc748a64d374b9dbd9bbea88",
+      "upstreamFile": "samples/bridge/small/E4_s6_01.flac",
+      "upstreamSha256": "d3797573c4eb28429484c923d3bf12157c7f409a64ad354601061134055d4f9f",
+      "filenamePitch": "E4"
+    },
+    {
+      "id": "guitar-g4",
+      "rootMidi": 67,
+      "rootHz": 392.0,
+      "file": "samples/guitar-cc0/guitar-g4.mp3",
+      "sha256": "e0c56392b3ebda81c9d853fa66d5533fea8f3e41c19ee9bbf473963c1d28ca21",
+      "upstreamFile": "samples/bridge/small/G4_s6_01.flac",
+      "upstreamSha256": "33366b0a25842dc439b3be5d1b31b31ba44674d3c39348fa6eff6e39d5bc6314",
+      "filenamePitch": "G4"
+    },
+    {
+      "id": "guitar-b4",
+      "rootMidi": 71,
+      "rootHz": 493.88,
+      "file": "samples/guitar-cc0/guitar-b4.mp3",
+      "sha256": "b670b7052351128e6efd1672f002f21f866b248a5401d0e9ed660365df0bea1d",
+      "upstreamFile": "samples/bridge/small/B4_s6_01.flac",
+      "upstreamSha256": "56823645bde6d2d4571d9827800c5e6002bb9729918f63eebbbaa10036a9f78d",
+      "filenamePitch": "B4"
+    },
+    {
+      "id": "guitar-d5",
+      "rootMidi": 74,
+      "rootHz": 587.33,
+      "file": "samples/guitar-cc0/guitar-d5.mp3",
+      "sha256": "05b104b6f27c396b99e7cb372293a2c54a924b372b770755181f540eb1dce986",
+      "upstreamFile": "samples/bridge/small/D5_s6_01.flac",
+      "upstreamSha256": "2c718b0225600266bec188dc9d520d26169338b52e336404ad61eaff49043cce",
+      "filenamePitch": "D5"
+    },
+    {
+      "id": "guitar-gs5",
+      "rootMidi": 80,
+      "rootHz": 830.61,
+      "file": "samples/guitar-cc0/guitar-gs5.mp3",
+      "sha256": "04204dbf959c656483dec6cf79cb0bcf869faa0a6243f0dba136661af92f1ec7",
+      "upstreamFile": "samples/bridge/small/G#5_s6_03.flac",
+      "upstreamSha256": "4027b0d7f6cab7df8398d161ed3f86a51cb621bf9a9e01f922455285bd91a4f6",
+      "filenamePitch": "G#5"
+    }
+  ]
+}
