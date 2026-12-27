@@ -12,6 +12,11 @@ import {
   planGuitarFrame, planGuitarDelta, guitarPlaybackGate, formatGuitarReadout,
   chordKindForCount, POWER_STAGGER_SEC, playbackRateForGuitar
 } from '../peer-guitar-audio.js';
+import {
+  KARPLUS_FEEDBACK, KARPLUS_DAMP_Q, GUITAR_SCHEDULE_LOOKAHEAD_SEC,
+  GUITAR_MIN_PLAYBACK_RATE, GUITAR_MAX_PLAYBACK_RATE,
+  simulateKarplusString, safePlaybackRate, safeAudioTime
+} from '../peer-guitar-rig.js';
 
 const ROOT=new URL('..', import.meta.url).pathname;
 const SAMPLE_DIR=join(ROOT,'samples/guitar-cc0');
@@ -273,4 +278,59 @@ test('CC0 guitar samples, license, amp rig, and live mode toggle stay isolated f
   assert.equal(/philharmonia.*\.(mp3|wav)/i.test(guitar+rig+liveHtml+license), false);
   const secret=/(api[_-]?key|access[_-]?token|cf-access|client_secret|authorization:\s*bearer)/i;
   assert.equal(secret.test(guitar+rig+live), false);
+});
+
+test('Karplus-Strong fallback stays finite and cannot poison the guitar bus', ()=>{
+  assert.equal(KARPLUS_FEEDBACK, 0.90);
+  assert.equal(KARPLUS_DAMP_Q, 0.5);
+  assert.ok(KARPLUS_FEEDBACK < 0.95, 'loop gain must stay below unity');
+  for (const hz of [293.66, 392.00, 587.33, 1174.66, 2637.02]) {
+    const stable = simulateKarplusString({
+      sampleRate: 48000,
+      hz,
+      seconds: 1.2,
+      feedback: KARPLUS_FEEDBACK,
+      loopExcitation: false
+    });
+    const looping = simulateKarplusString({
+      sampleRate: 48000,
+      hz,
+      seconds: 1.2,
+      feedback: 0.965,
+      loopExcitation: true,
+      excitationSec: 0.26
+    });
+    assert.equal(stable.nanAt, null, `stable Karplus NaN at ${hz} Hz`);
+    assert.ok(stable.samples.every(sample => Number.isFinite(sample)), `stable Karplus produced a non-finite sample at ${hz} Hz`);
+    assert.ok(stable.peak < 0.8, `stable Karplus peak ${stable.peak} at ${hz} Hz`);
+    assert.ok(stable.lateRms < 1e-6, `stable Karplus must decay, late RMS ${stable.lateRms} at ${hz} Hz`);
+    assert.ok(looping.peak > stable.peak, `looping excitation should overshoot the one-shot pluck at ${hz} Hz`);
+    assert.ok(looping.peak > 1, `legacy looping Karplus peak ${looping.peak} at ${hz} Hz`);
+  }
+  const rig = readFileSync(join(ROOT, 'peer-guitar-rig.js'), 'utf8');
+  assert.match(rig, /src\.loop=false/);
+  assert.match(rig, /feedback\.gain\.setValueAtTime\(0,stopAt\)/);
+  assert.match(rig, /await loadSamples\(\)/);
+  assert.match(rig, /GUITAR_SCHEDULE_LOOKAHEAD_SEC/);
+  assert.equal(GUITAR_SCHEDULE_LOOKAHEAD_SEC, 0.18);
+  assert.equal(safePlaybackRate(Number.NaN, 1.5), 1.5);
+  assert.equal(safePlaybackRate(0, 2), 2);
+  assert.equal(safePlaybackRate(99, 1), GUITAR_MAX_PLAYBACK_RATE);
+  assert.equal(safePlaybackRate(0.01, 1), GUITAR_MIN_PLAYBACK_RATE);
+  assert.equal(safeAudioTime({currentTime: 1.25}, Number.NaN), 1.25);
+  assert.equal(safeAudioTime({currentTime: 1.25}, 0.5), 1.25);
+  assert.equal(safeAudioTime({currentTime: 1.25}, 1.5), 1.5);
+});
+
+test('large guitar payloads still plan every nibble while the rig schedules a short lookahead', ()=>{
+  const payload = 'ab'.repeat(80);
+  const plan = planGuitarFrame(frame({payload_hex: payload, byte_len: 80}), {peerIds: [1]});
+  assert.equal(plan.silent, false);
+  assert.equal(plan.notes.length, 160);
+  assert.equal(plan.notes[0].delay, 0);
+  assert.ok(plan.notes.at(-1).delay > GUITAR_SCHEDULE_LOOKAHEAD_SEC);
+  const rig = readFileSync(join(ROOT, 'peer-guitar-rig.js'), 'utf8');
+  assert.match(rig, /queue\.push/);
+  assert.match(rig, /pumpQueue/);
+  assert.match(rig, /clearQueue/);
 });
