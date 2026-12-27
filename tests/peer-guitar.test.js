@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readdirSync, readFileSync, statSync} from 'node:fs';
 import {join} from 'node:path';
-import {assignPeerVoices, createVoiceSlotMap} from '../peer-orchestra-audio.js';
+import {assignPeerVoices, createVoiceSlotMap, BASS_MAX_MIDI, PEER_MIN_MIDI} from '../peer-orchestra-audio.js';
 import {
-  GUITAR_STRINGS, GUITAR_STRING_COUNT, FRET_COUNT, AGREEMENT_WINDOW_MS,
+  GUITAR_STRINGS, GUITAR_STRING_COUNT, GUITAR_MIN_MIDI, FRET_COUNT, AGREEMENT_WINDOW_MS,
   GUITAR_HIGHPASS_HZ, GUITAR_CAB_MID_HZ, GUITAR_CAB_LOWPASS_HZ,
   assignGuitarStrings, dorianFretsForString, nibbleToGuitarMidi, guitarMidiToNibble,
   encodePayloadToFrets, decodeFretsToPayload, createAgreementTracker, observeAgreement,
   planGuitarFrame, planGuitarDelta, guitarPlaybackGate, formatGuitarReadout,
-  chordKindForCount, POWER_STAGGER_SEC
+  chordKindForCount, POWER_STAGGER_SEC, playbackRateForGuitar
 } from '../peer-guitar-audio.js';
 
 const ROOT=new URL('..', import.meta.url).pathname;
@@ -36,25 +36,41 @@ function frame(overrides={}){
 test('8-slot DADGAD plus upper lead strings stay above the Chain-ID bass', ()=>{
   assert.equal(GUITAR_STRINGS.length, 8);
   assert.equal(GUITAR_STRING_COUNT, 8);
-  assert.deepEqual(GUITAR_STRINGS.map(item=>item.openMidi), [50,57,62,67,69,74,79,81]);
-  assert.deepEqual(GUITAR_STRINGS.map(item=>item.name), ['D3','A3','D4','G4','A4','D5','G5','A5']);
+  assert.equal(GUITAR_MIN_MIDI, 62);
+  assert.equal(PEER_MIN_MIDI, 62);
+  assert.equal(BASS_MAX_MIDI, 57);
+  assert.deepEqual(GUITAR_STRINGS.map(item=>item.openMidi), [62,64,65,67,69,71,72,74]);
+  assert.deepEqual(GUITAR_STRINGS.map(item=>item.name), ['D4','E4','F4','G4','A4','B4','C5','D5']);
   assert.deepEqual(GUITAR_STRINGS.slice(0,6).map(item=>item.role), Array(6).fill('dadgad'));
   assert.deepEqual(GUITAR_STRINGS.slice(6).map(item=>item.role), ['lead','lead']);
+  let maxRate=0;
+  let maxMidi=0;
   for(const string of GUITAR_STRINGS){
+    assert.ok(string.openMidi>=GUITAR_MIN_MIDI, `${string.name} open MIDI ${string.openMidi}`);
+    assert.ok(string.openMidi-BASS_MAX_MIDI>=5, `${string.name} must keep a 5-semitone guard above MIDI 57`);
     const hz=440*Math.pow(2,(string.openMidi-69)/12);
     assert.ok(hz>95, `${string.name} ${hz} Hz must sit above the 95 Hz guitar highpass`);
+    for(let nibble=0;nibble<16;nibble++){
+      const midi=nibbleToGuitarMidi(nibble, string.openMidi);
+      assert.ok(midi>=62, `${string.name} nibble ${nibble} MIDI ${midi} must be >= 62`);
+      assert.ok(midi-BASS_MAX_MIDI>=5, `${string.name} nibble ${nibble} MIDI ${midi} overlaps Chain-ID bass`);
+      maxMidi=Math.max(maxMidi, midi);
+      maxRate=Math.max(maxRate, playbackRateForGuitar(midi));
+    }
   }
+  assert.equal(maxMidi, 100);
+  assert.ok(maxRate<3.2, `max playback rate ${maxRate} should stay near 3.17x`);
 });
 
 test('sticky peer assignment maps slots 0..7 onto guitar strings', ()=>{
   const slotMap=createVoiceSlotMap();
   const first=assignGuitarStrings([1,2,3], slotMap);
-  assert.deepEqual(first.map(item=>[item.peerId,item.slot,item.name]), [[1,0,'D3'],[2,1,'A3'],[3,2,'D4']]);
+  assert.deepEqual(first.map(item=>[item.peerId,item.slot,item.name]), [[1,0,'D4'],[2,1,'E4'],[3,2,'F4']]);
   const afterDrop=assignGuitarStrings([2,3], slotMap);
-  assert.deepEqual(afterDrop.map(item=>[item.peerId,item.name]), [[2,'A3'],[3,'D4']]);
+  assert.deepEqual(afterDrop.map(item=>[item.peerId,item.name]), [[2,'E4'],[3,'F4']]);
   const afterJoin=assignGuitarStrings([2,3,4], slotMap);
-  assert.equal(afterJoin.find(item=>item.peerId===2).name, 'A3');
-  assert.equal(afterJoin.find(item=>item.peerId===4).name, 'D3');
+  assert.equal(afterJoin.find(item=>item.peerId===2).name, 'E4');
+  assert.equal(afterJoin.find(item=>item.peerId===4).name, 'D4');
   const orchestra=assignPeerVoices([2,3,4], slotMap);
   assert.deepEqual(orchestra.map(item=>item.slot), afterJoin.map(item=>item.slot));
   const eight=assignGuitarStrings([1,2,3,4,5,6,7,8,9]);
@@ -78,6 +94,7 @@ test('4-bit nibbles round-trip losslessly across 16 D Dorian frets on every stri
     const encoded=encodePayloadToFrets(hex, string.openMidi);
     assert.equal(encoded.length, 16);
     assert.equal(decodeFretsToPayload(encoded, string.openMidi, hex.length), hex);
+    assert.equal(decodeFretsToPayload(encoded.map(item=>({midi:item.midi})), string.openMidi, hex.length), hex);
   }
 });
 
@@ -239,6 +256,9 @@ test('CC0 guitar samples, license, amp rig, and live mode toggle stay isolated f
   assert.match(live, /planGuitarFrame/);
   assert.match(live, /liveMode==='guitar'/);
   assert.match(live, /planOrchestraBurst/);
+  assert.match(live, /guitarReadout=null/);
+  assert.match(liveHtml, /D4 E4 F4 G4 A4 B4 C5 D5/);
+  assert.match(liveHtml, /MIDI 62/);
   const rig=readFileSync(join(ROOT,'peer-guitar-rig.js'),'utf8');
   assert.match(rig, /createBiquadFilter/);
   assert.match(rig, /createWaveShaper/);

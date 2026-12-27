@@ -274,7 +274,8 @@ function haltPerformance(){
   audio.stopAll();
   renderBeacon(null);
   if(liveMode==='guitar'){
-    if(!guitarReadout)renderPayload(null);
+    guitarReadout=null;
+    renderPayload(null);
   }else if(payloadQueueSize(payloadQueue)===0){
     renderPayload(null);
   }

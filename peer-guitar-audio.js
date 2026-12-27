@@ -18,17 +18,18 @@ export const FULL_STRUM_STAGGER_SEC=0.020;
 export const DORIAN_PITCH_CLASSES=[0,2,4,5,7,9,11];
 export const FRET_COUNT=16;
 export const GUITAR_STRING_COUNT=8;
+export const GUITAR_MIN_MIDI=62;
 export const BASS_INSTRUMENT='contrabass';
 
 export const GUITAR_STRINGS=[
-  {slot:0,string:1,name:'D3',openMidi:50,role:'dadgad',pan:-0.56},
-  {slot:1,string:2,name:'A3',openMidi:57,role:'dadgad',pan:-0.40},
-  {slot:2,string:3,name:'D4',openMidi:62,role:'dadgad',pan:-0.24},
+  {slot:0,string:1,name:'D4',openMidi:62,role:'dadgad',pan:-0.56},
+  {slot:1,string:2,name:'E4',openMidi:64,role:'dadgad',pan:-0.40},
+  {slot:2,string:3,name:'F4',openMidi:65,role:'dadgad',pan:-0.24},
   {slot:3,string:4,name:'G4',openMidi:67,role:'dadgad',pan:-0.08},
   {slot:4,string:5,name:'A4',openMidi:69,role:'dadgad',pan:0.08},
-  {slot:5,string:6,name:'D5',openMidi:74,role:'dadgad',pan:0.24},
-  {slot:6,string:7,name:'G5',openMidi:79,role:'lead',pan:0.40},
-  {slot:7,string:8,name:'A5',openMidi:81,role:'lead',pan:0.56}
+  {slot:5,string:6,name:'B4',openMidi:71,role:'dadgad',pan:0.24},
+  {slot:6,string:7,name:'C5',openMidi:72,role:'lead',pan:0.40},
+  {slot:7,string:8,name:'D5',openMidi:74,role:'lead',pan:0.56}
 ];
 
 export const GUITAR_ANCHORS=[
