@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Codephony | Acoustic Listener</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="app-page listener-page">
+  <header>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="index.html">Home</a>
+      <a href="peer-live.html">Live Peer Orchestra</a>
+    </nav>
+    <h1>Acoustic Listener</h1>
+    <p>Orchestra mode only. This page listens for the Chain-ID contrabass groove and the 8-lane orchestra payload stream. Microphone audio and local files stay in this browser. Nothing is uploaded.</p>
+    <div class="actions">
+      <button id="start-mic" type="button">Start Listening (Mic)</button>
+      <button id="stop" type="button" disabled>Stop</button>
+    </div>
+    <div class="file-decode">
+      <label for="audio-file">Decode Audio File</label>
+      <input id="audio-file" type="file" accept="audio/*">
+      <p class="privacy-note">Local decode uses <code>AudioContext.decodeAudioData</code> on this device only.</p>
+    </div>
+    <p id="status" role="status">Idle. Start the microphone or choose a local audio file.</p>
+    <section class="beacon-readout" aria-live="polite">
+      <h2>Input level</h2>
+      <div class="level-meter" aria-hidden="true"><span id="level-fill"></span></div>
+      <p id="level-readout">0%</p>
+    </section>
+    <section class="beacon-readout" aria-live="polite">
+      <h2>Chain-ID lock</h2>
+      <p id="chain-badge" class="badge" data-state="scanning">Scanning…</p>
+      <p id="bass-pitches">Bass pitches: —</p>
+    </section>
+    <section class="beacon-readout" aria-live="polite">
+      <h2>Orchestra notes</h2>
+      <p id="orchestra-pitches">Orchestra pitches: —</p>
+      <p id="orchestra-grid">Beat grid: waiting</p>
+    </section>
+    <section class="log listener-log">
+      <h2>Decoded nibbles, bytes, and frames</h2>
+      <p>Only confident Chain-ID and Orchestra decodes appear here. Silence, noise, and unlocked audio emit nothing.</p>
+      <ol id="decode-log"><li>Waiting for a real Chain-ID groove or Orchestra notes.</li></ol>
+    </section>
+    <details class="listening-key">
+      <summary>Listening Key</summary>
+      <p>The listener targets Orchestra mode and the Chain-ID bass. It looks for MIDI 45–57 contrabass symbols, locks Elektron Mainnet magic e1ec7a6e when the CRC-4 groove matches, and reads 100 BPM / 600 ms staggered 2-note orchestra motifs at MIDI 62 and above.</p>
+      <p>If the room is silent, noisy, or missing a valid groove, the page stays in Scanning and reports zero decoded bytes.</p>
+    </details>
+  </header>
+  <footer>Codephony • Acoustic Listener • audio stays on this device</footer>
+  <script type="module" src="listener.js"></script>
+</body>
+</html>

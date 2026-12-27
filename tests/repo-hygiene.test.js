@@ -61,7 +61,7 @@ test('public JS does not embed credentials or raw IPv4 addresses', ()=>{
 });
 
 test('HTML page links resolve to files in the repository', ()=>{
-  const pages=['index.html','peer-live.html','peer-counter.html','live.html'];
+  const pages=['index.html','peer-live.html','peer-counter.html','live.html','listener.html'];
   for(const page of pages){
     const html=readFileSync(join(ROOT,page),'utf8');
     const hrefs=[...html.matchAll(/\b(?:href|src)="([^"]+)"/g)].map(m=>m[1]);

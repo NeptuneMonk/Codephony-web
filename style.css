@@ -41,6 +41,15 @@ input[type=url],textarea{background:#0d1728;color:#e9f4ff;border:1px solid #3044
 .peer-card strong{font-size:.95rem}
 .instrument-badge{display:inline-block;align-self:flex-start;padding:.15rem .5rem;border-radius:999px;background:#1f6b4a;color:#d9ffe9;font-size:.78rem;font-weight:800;text-transform:capitalize}
 .peer-meta,.peer-activity{color:#afc1d8;font-size:.82rem}
+.listener-page .file-decode{margin:1rem 0;display:grid;gap:.45rem;max-width:30rem}
+.listener-page .file-decode input[type=file]{color:#c3d0e4}
+.privacy-note{margin:0;color:#9aabc0;font-size:.85rem}
+.level-meter{height:.85rem;background:#0d1728;border:1px solid #30445d;border-radius:999px;overflow:hidden;margin:.4rem 0}
+.level-meter span{display:block;height:100%;width:0;background:linear-gradient(90deg,#83e9d2,#f4c681)}
+#chain-badge[data-state=scanning]{background:#34465d;color:#e9f4ff}
+#chain-badge[data-state=locked]{background:#1f6b4a;color:#d9ffe9}
+#chain-badge[data-state=other]{background:#6b3a1f;color:#ffe3c4}
+.listener-log ol{max-height:18rem}
 @media (max-width:640px){
   .app-page header{padding:1.2rem 1rem}
   .beacon-readout,.listening-key{max-width:none}
